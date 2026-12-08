@@ -28,8 +28,22 @@ export interface B2CPageRecord {
   sections: B2CPageSection[];
 }
 
+export interface B2CPopupSettings {
+  enabled?: boolean;
+  title?: string;
+  message?: string;
+  imageUrl?: string;
+  imageAlt?: string;
+  mobileImageUrl?: string;
+  ctaLabel?: string;
+  ctaHref?: string;
+  targetPages?: string[];
+  dismissDays?: number;
+}
+
 export interface B2CPublicContent {
   pages: B2CPageRecord[];
+  popup?: B2CPopupSettings;
   updatedAt: string;
 }
 
@@ -37,7 +51,7 @@ export interface B2CPublicContent {
 
 const B2C_CONTENT_REVALIDATE_SECONDS = 60;
 
-function resolveAdminApiUrl(): string | null {
+export function resolveAdminApiUrl(): string | null {
   const candidates = [
     process.env.ECOMMERCE_ADMIN_API_URL,
     process.env.NEXT_PUBLIC_ADMIN_API_URL,
@@ -78,7 +92,11 @@ async function getB2CContentFromAdminPublicApi(baseUrl: string): Promise<B2CPubl
     if (!res.ok) return null;
     const data = await res.json();
     if (!Array.isArray(data.pages)) return null;
-    return { pages: data.pages, updatedAt: data.updatedAt ?? new Date().toISOString() };
+    return {
+      pages: data.pages,
+      popup: data.popup && typeof data.popup === 'object' ? data.popup : undefined,
+      updatedAt: data.updatedAt ?? new Date().toISOString(),
+    };
   } catch {
     return null;
   }
@@ -98,7 +116,12 @@ async function getB2CContentFromWordPress(): Promise<B2CPublicContent | null> {
 
     const parsed = await res.json();
     const pages = Array.isArray(parsed.b2cPages) ? parsed.b2cPages : [];
-    return { pages, updatedAt: new Date().toISOString() };
+    const popup = parsed?.b2bAdminStore?.settings?.b2cPopup;
+    return {
+      pages,
+      popup: popup && typeof popup === 'object' ? popup : undefined,
+      updatedAt: new Date().toISOString(),
+    };
   } catch {
     return null;
   }

@@ -51,7 +51,7 @@ const SECTIONS = [
   },
   {
     heading: 'Cookies & Tracking Technologies',
-    body: 'Our website uses cookies to enhance your browsing experience, analyze traffic, and personalize content. You can manage or disable cookies through your browser settings.',
+    body: 'Our website uses cookies and analytics to enhance your browsing experience and understand website and promotional popup activity. If you choose “Don’t show this again” on a popup, your browser stores that preference locally for the period shown with the popup; this preference is not used to identify you. You can manage or disable cookies through your browser settings.',
   },
   {
     heading: 'Your Rights',

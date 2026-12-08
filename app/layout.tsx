@@ -7,6 +7,8 @@ import { WishlistProvider } from '@/lib/WishlistContext';
 import TrackingLoader from '@/components/TrackingLoader';
 import CookieConsentLoader from '@/components/CookieConsentLoader';
 import SiteShell from '@/components/SiteShell';
+import PromotionalPopup from '@/components/PromotionalPopup';
+import { getB2CPublicContent } from '@/lib/b2cContent';
 import './globals.css';
 
 // Site-wide Organization structured data. References the same Organization
@@ -77,7 +79,8 @@ export const metadata: Metadata = {
     : undefined,
 };
 
-export default function RootLayout({ children, modal }: { children: React.ReactNode; modal: React.ReactNode }) {
+export default async function RootLayout({ children, modal }: { children: React.ReactNode; modal: React.ReactNode }) {
+  const content = await getB2CPublicContent();
   const salesIqEnvironmentCode = process.env.ZOHO_SALESIQ_WIDGET_CODE?.trim() || '';
   // Validate deployment overrides during rendering/build, before client execution.
   if (salesIqEnvironmentCode) resolveSalesIqWidgetCode(salesIqEnvironmentCode);
@@ -104,6 +107,7 @@ export default function RootLayout({ children, modal }: { children: React.ReactN
               {children}
             </SiteShell>
             {modal}
+            <PromotionalPopup settings={content?.popup} />
           </WishlistProvider>
         </CartProvider>
         <Script

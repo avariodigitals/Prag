@@ -67,15 +67,16 @@ function trackPopupEvent(event: 'impression' | 'click' | 'dismiss' | 'opt_out') 
 export default function PromotionalPopup({ settings }: { settings?: B2CPopupSettings }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const [imageAspectRatio, setImageAspectRatio] = useState(16 / 7);
   const shownThisSession = useRef(false);
   const targetPages = settings?.targetPages ?? EMPTY_TARGET_PAGES;
   const targetPagesKey = targetPages.join('|');
+  const desktopImage = settings?.imageUrl || settings?.mobileImageUrl || '';
 
   useEffect(() => {
     if (
       !settings?.enabled
-      || !settings.title?.trim()
-      || !settings.ctaLabel?.trim()
+      || !desktopImage
       || !settings.ctaHref?.trim()
       || !isSafeHref(settings.ctaHref)
       || !targetPages.some((route) => matchesTargetPage(pathname, route))
@@ -107,7 +108,7 @@ export default function PromotionalPopup({ settings }: { settings?: B2CPopupSett
     }, POPUP_DELAY_MS);
 
     return () => window.clearTimeout(timeout);
-  }, [pathname, settings, targetPages, targetPagesKey]);
+  }, [desktopImage, pathname, settings, targetPages, targetPagesKey]);
 
   useEffect(() => {
     if (!open) return;
@@ -134,70 +135,64 @@ export default function PromotionalPopup({ settings }: { settings?: B2CPopupSett
     trackPopupEvent('opt_out');
   }
 
-  function dismiss() {
-    setOpen(false);
-    trackPopupEvent('dismiss');
-  }
-
-  const desktopImage = settings.imageUrl || settings.mobileImageUrl;
-
   return (
     <div
       className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4"
       role="presentation"
-      onClick={dismiss}
     >
       <section
         role="dialog"
         aria-modal="true"
-        aria-labelledby="prag-main-popup-title"
-        className="relative w-full max-w-2xl overflow-hidden rounded-2xl bg-white shadow-2xl"
-        onClick={(event) => event.stopPropagation()}
+        aria-label="Promotional flyer"
+        className="relative max-h-[calc(100dvh-2rem)] w-full max-w-5xl overflow-y-auto rounded-2xl bg-white shadow-2xl"
       >
         <button
           type="button"
           aria-label="Close popup"
-          onClick={dismiss}
-          className="absolute right-3 top-3 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-white/90 text-2xl text-gray-700 shadow hover:bg-white"
+          onClick={optOut}
+          className="absolute right-3 top-3 z-20 flex h-10 w-10 items-center justify-center rounded-full bg-white/95 text-2xl text-gray-700 shadow hover:bg-white"
         >
           &times;
         </button>
-        {desktopImage && (
-          <div className="relative aspect-[16/7] w-full bg-gray-100">
+        <a
+          href={settings.ctaHref}
+          onClick={() => trackPopupEvent('click')}
+          className="block text-left"
+        >
+          <div
+            className="relative w-full bg-gray-100"
+            style={{ aspectRatio: String(imageAspectRatio) }}
+          >
             <picture>
               {settings.mobileImageUrl && (
                 <source media="(max-width: 640px)" srcSet={settings.mobileImageUrl} />
               )}
               <Image
                 src={desktopImage}
-                alt={settings.imageAlt?.trim() || ''}
+                alt={settings.imageAlt?.trim() || 'Promotional flyer'}
                 fill
-                sizes="(max-width: 768px) 100vw, 672px"
-                className="object-cover"
+                sizes="(max-width: 768px) 100vw, 1024px"
+                className="object-contain"
+                onLoad={(event) => {
+                  const image = event.currentTarget;
+                  if (image.naturalWidth && image.naturalHeight) {
+                    setImageAspectRatio(image.naturalWidth / image.naturalHeight);
+                  }
+                }}
               />
             </picture>
           </div>
-        )}
-        <div className="p-6 sm:p-8">
-          <h2 id="prag-main-popup-title" className="text-2xl font-bold text-gray-900">
-            {settings.title}
-          </h2>
-          {settings.message && <p className="mt-3 whitespace-pre-line text-gray-600">{settings.message}</p>}
-          <a
-            href={settings.ctaHref}
-            onClick={() => trackPopupEvent('click')}
-            className="mt-6 inline-flex min-h-11 items-center justify-center rounded-lg bg-amber-600 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-amber-700"
-          >
-            {settings.ctaLabel}
-          </a>
-          <button
-            type="button"
-            onClick={optOut}
-            className="ml-4 mt-6 text-sm text-gray-500 underline underline-offset-2 hover:text-gray-800"
-          >
-            Don&apos;t show this again for {dismissDays} days
-          </button>
-        </div>
+          {((settings.showTitle && settings.title?.trim()) || (settings.showMessage && settings.message?.trim())) && (
+            <div className="space-y-3 p-5 sm:p-7">
+              {settings.showTitle && settings.title?.trim() && (
+                <h2 className="text-2xl font-bold text-gray-900">{settings.title}</h2>
+              )}
+              {settings.showMessage && settings.message?.trim() && (
+                <p className="whitespace-pre-line text-gray-600">{settings.message}</p>
+              )}
+            </div>
+          )}
+        </a>
       </section>
     </div>
   );

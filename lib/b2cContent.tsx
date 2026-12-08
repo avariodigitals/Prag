@@ -31,7 +31,9 @@ export interface B2CPageRecord {
 export interface B2CPopupSettings {
   enabled?: boolean;
   title?: string;
+  showTitle?: boolean;
   message?: string;
+  showMessage?: boolean;
   imageUrl?: string;
   imageAlt?: string;
   mobileImageUrl?: string;

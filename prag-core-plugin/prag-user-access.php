@@ -17,18 +17,12 @@ class Prag_User_Access {
         add_action('admin_notices', [$this, 'password_change_notice']);
         add_filter('rest_pre_dispatch', [$this, 'guard_rest'], 10, 3);
         add_filter('map_meta_cap', [$this, 'guard_post_capability'], 20, 4);
-        add_filter('allowed_redirect_hosts', [$this, 'allow_portal_invite_redirect']);
     }
 
     private function config() {
         $raw = get_option('prag_admin_config', '');
         $config = is_array($raw) ? $raw : json_decode($raw, true);
         return is_array($config) ? $config : [];
-    }
-
-    public function allow_portal_invite_redirect($hosts) {
-        $hosts[] = 'portal.prag.global';
-        return array_values(array_unique($hosts));
     }
 
     /** null means administrator; [] means no managed modules. WP caps still apply. */
@@ -182,6 +176,36 @@ class Prag_User_Access {
                 return ['success' => true];
             },
         ]);
+        register_rest_route('prag-core/v1', '/portal/reset-password', [
+            'methods' => 'POST',
+            'permission_callback' => '__return_true',
+            'callback' => [$this, 'portal_reset_password'],
+        ]);
+    }
+
+    public function portal_reset_password($request) {
+        $login = is_object($request) && method_exists($request, 'get_param') ? trim((string) $request->get_param('login')) : '';
+        $key = is_object($request) && method_exists($request, 'get_param') ? trim((string) $request->get_param('key')) : '';
+        $password = is_object($request) && method_exists($request, 'get_param') ? (string) $request->get_param('password') : '';
+        if ($login === '' || $key === '' || strlen($password) < 12) {
+            return new WP_Error('invalid_reset_request', 'Enter a valid link and a password of at least 12 characters.', ['status' => 400]);
+        }
+        $user = get_user_by('login', $login);
+        $reset_user = $user ? check_password_reset_key($key, $login) : false;
+        if (!$user || is_wp_error($reset_user) || !$reset_user || (int) $reset_user->ID !== (int) $user->ID) {
+            return new WP_Error('invalid_reset_link', 'This password setup link is invalid or expired. Ask the PRAG portal administrator to resend your invitation.', ['status' => 400]);
+        }
+        $state = $this->config()['users'][(string) $user->ID] ?? [];
+        if (!empty($state['marketingAgencyInvite'])) {
+            $expires = !empty($state['marketingAgencyInviteExpiresAt']) ? strtotime($state['marketingAgencyInviteExpiresAt']) : false;
+            if (empty($state['marketingAgencyInviteActive']) || !$expires || $expires <= time()) {
+                return new WP_Error('expired_invite', 'This portal invitation has expired. Ask the PRAG portal administrator to resend it.', ['status' => 400]);
+            }
+        }
+        reset_password($user, $password);
+        delete_user_meta($user->ID, 'prag_must_change_password');
+        update_user_meta($user->ID, 'prag_portal_password_updated_at', current_time('mysql', true));
+        return ['success' => true];
     }
 
     public function resend_welcome($request) {
@@ -253,9 +277,11 @@ class Prag_User_Access {
         $inviter_html = $escape($inviter);
         $date_html = $escape($date);
         $key = get_password_reset_key($user);
-        $accept_url = !is_wp_error($key)
-            ? network_site_url('wp-login.php?action=rp&key=' . rawurlencode($key) . '&login=' . rawurlencode($user->user_login) . '&redirect_to=' . rawurlencode('https://portal.prag.global/login'), 'login')
-            : 'https://portal.prag.global/login';
+        if (is_wp_error($key)) {
+            update_user_meta($user_id, 'prag_welcome_email_status', 'failed');
+            return false;
+        }
+        $accept_url = 'https://portal.prag.global/reset-password?key=' . rawurlencode($key) . '&login=' . rawurlencode($user->user_login);
         $html = '<!doctype html><html><body style="margin:0;background:#f3f6fa;font-family:Arial,Helvetica,sans-serif;color:#172033"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="padding:32px 12px;background:#f3f6fa"><tr><td align="center"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;background:#fff;border:1px solid #e3e9f0;border-radius:14px;overflow:hidden"><tr><td style="padding:24px 32px;background:#075985;color:#fff;font-size:18px;font-weight:bold;letter-spacing:.04em">PRAG Technologies</td></tr><tr><td style="padding:32px"><h1 style="margin:0 0 22px;font-size:25px;line-height:1.25;color:#172033">Your PRAG portal invitation</h1><p style="margin:0 0 16px;line-height:1.6">Hi ' . $name . ',</p><p style="margin:0 0 24px;line-height:1.6">' . $inviter_html . ' has invited you to access the PRAG portal to support the website’s marketing integrations.</p><p style="margin:0 0 24px"><a href="' . $escape($accept_url) . '" style="display:inline-block;padding:13px 20px;background:#075985;color:#fff;text-decoration:none;border-radius:8px;font-weight:bold">Accept invitation</a></p><p style="margin:0 0 22px;color:#526174;line-height:1.6">Your portal access is available until ' . $date_html . '.</p><p style="margin:0;color:#68778a;font-size:13px;line-height:1.6">If you weren’t expecting this invitation, you can ignore this email.</p></td></tr><tr><td style="padding:18px 32px;border-top:1px solid #e8edf2;color:#8793a2;font-size:12px">PRAG Technologies</td></tr></table></td></tr></table></body></html>';
         $smtp = $this->config()['smtp'] ?? [];
         $configure_mailer = function($mailer) use ($smtp) {
@@ -300,7 +326,7 @@ class Prag_User_Access {
         $key = get_password_reset_key($user);
         if (!is_wp_error($key)) {
             $lines[] = '';
-            $lines[] = 'Set or reset your password: ' . network_site_url('wp-login.php?action=rp&key=' . rawurlencode($key) . '&login=' . rawurlencode($user->user_login), 'login');
+            $lines[] = 'Set or reset your password: https://portal.prag.global/reset-password?key=' . rawurlencode($key) . '&login=' . rawurlencode($user->user_login);
         }
         $lines[] = '';
         $lines[] = 'PRAG';

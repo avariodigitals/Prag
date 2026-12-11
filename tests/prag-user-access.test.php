@@ -19,6 +19,10 @@ function wp_generate_password($length, $special = true, $extra = false) { return
 function wp_update_user($data) { global $users; if (!isset($users[$data['ID']])) return new WP_Error('missing'); $users[$data['ID']]->user_pass = $data['user_pass']; return $data['ID']; }
 
 function get_userdata($id) { global $users; return isset($users[$id]) ? clone $users[$id] : false; }
+function get_user_by($field, $value) { global $users; foreach ($users as $user) if ($field === 'login' && $user->user_login === $value) return clone $user; return false; }
+function check_password_reset_key($key, $login) { return $key === 'valid-reset-key' ? get_user_by('login', $login) : new WP_Error('invalid_key'); }
+function reset_password($user, $password) { global $users; $users[$user->ID]->user_pass = $password; }
+function current_time($type, $gmt = false) { return '2026-12-11 00:00:00'; }
 function wp_get_current_user() { global $actor; return get_userdata($actor); }
 function get_current_user_id() { global $actor; return $actor; }
 function is_user_logged_in() { return (bool) get_current_user_id(); }
@@ -80,6 +84,7 @@ check(get_user_meta(261, 'prag_must_change_password', true) === 1, 'Staff creati
 $access->welcome_rest_user($users[261], null, true);
 check(count($messages) === 1 && strpos($messages[0]['body'], $secret) !== false, 'Staff welcome includes the exact temporary password');
 check(strpos($messages[0]['body'], 'https://portal.prag.global/login') !== false, 'Staff welcome points to the portal');
+check(strpos($messages[0]['body'], 'https://portal.prag.global/reset-password?key=') !== false && strpos($messages[0]['body'], 'central.prag.global') === false, 'Standard portal welcome uses the portal-only password setup route');
 check(get_user_meta(261, 'prag_welcome_email_status', true) === 'sent', 'Mail transport acceptance is recorded');
 check(strpos(json_encode($meta), $secret) === false, 'Temporary password is never persisted');
 $access->send_pending_welcomes();
@@ -153,5 +158,11 @@ check($invite_email['subject'] === 'Your PRAG portal invitation', 'Marketing inv
 check(strpos($invite_email['body'], 'Hi Test User,') !== false && strpos($invite_email['body'], 'editor@example.test has invited you to access the PRAG portal to support the website’s marketing integrations.') !== false, 'Marketing invite uses the requested greeting and invitation copy');
 check(strpos($invite_email['body'], 'Accept invitation') !== false && strpos($invite_email['body'], 'December 18, 2026') !== false, 'Marketing invite includes acceptance link and expiry date');
 check(strpos($invite_email['body'], 'agency-temp-password') === false && get_user_meta(303, 'prag_welcome_email_status', true) === 'sent', 'Marketing invite does not expose temporary passwords and records email status');
-check(in_array('portal.prag.global', $access->allow_portal_invite_redirect([]), true), 'Password setup redirects only to the PRAG portal host');
+check(strpos($invite_email['body'], 'https://portal.prag.global/reset-password?key=') !== false && strpos($invite_email['body'], 'central.prag.global') === false && strpos($invite_email['body'], 'wp-login.php') === false, 'Invite email exposes only the portal password setup URL');
+$portal_reset = $routes['prag-core/v1/portal/reset-password'];
+check($portal_reset['permission_callback'] === '__return_true', 'Portal password setup accepts only the one-time reset credential');
+$reset_result = $access->portal_reset_password(new TestRequest('', 'POST', ['login' => 'user303', 'key' => 'valid-reset-key', 'password' => 'new-portal-password']));
+check(!is_wp_error($reset_result) && $users[303]->user_pass === 'new-portal-password', 'Portal reset endpoint changes the account password');
+check(!get_user_meta(303, 'prag_must_change_password', true) && get_user_meta(303, 'prag_portal_password_updated_at', true) !== '', 'Portal reset clears temporary-password state');
+check(is_wp_error($access->portal_reset_password(new TestRequest('', 'POST', ['login' => 'user303', 'key' => 'invalid-reset-key', 'password' => 'another-portal-password']))), 'Invalid portal reset keys are rejected');
 echo "All account access and onboarding tests passed.\n";

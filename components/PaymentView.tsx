@@ -247,6 +247,7 @@ export default function PaymentView() {
             paymentCompleted = true;
             setSubmitting(true);
             void (async () => {
+              let confirmed = false;
               try {
                 const controller = new AbortController();
                 const timeoutId = setTimeout(() => controller.abort(), 15000);
@@ -259,14 +260,12 @@ export default function PaymentView() {
                 });
                 clearTimeout(timeoutId);
 
-                if (!verifyRes.ok) {
-                  console.error('Payment verify returned non-OK response', verifyRes.status);
-                }
+                if (verifyRes.ok) confirmed = Boolean((await verifyRes.json()).success);
               } catch {
-                // non-blocking — payment went through regardless
+                // Route to the authoritative order check; never report purchase from the callback alone.
               }
-              clear();
-              router.push(`/order-received?${successParams.toString()}`);
+              if (confirmed) clear();
+              router.push(`/checkout/result?order_id=${orderId}`);
             })();
           },
           onClose: function () {

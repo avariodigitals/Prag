@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { trackLead } from '@/lib/metaPixel';
+import { emitMarketingEvent } from '@/lib/marketingTracking';
 
 const APPLIANCES = [
   { name: 'Ceiling Fan', watts: 60 },
@@ -66,7 +66,7 @@ export default function PowerCalculatorTool() {
     // Fire Meta Pixel "Lead" event right before opening WhatsApp so
     // Facebook ad optimisation learns from actual high-intent actions
     // (button click) rather than passive page views.
-    trackLead({ content_name: 'Power Calculator', value: 1, currency: 'NGN' });
+    emitMarketingEvent({ event: 'whatsapp_click', link_type: 'whatsapp', link_name: 'Power Calculator', link_category: 'calculator' });
 
     window.open(url, '_blank', 'noopener,noreferrer');
   }

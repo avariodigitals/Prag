@@ -1,10 +1,11 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Image from 'next/image';
 import { useCart } from '@/lib/CartContext';
 import CheckoutStepper from './CheckoutStepper';
+import { emitMarketingEvent } from '@/lib/marketingTracking';
 
 const WHATSAPP_NUMBER = '2348032170129';
 
@@ -61,6 +62,7 @@ export default function CheckoutView() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [step] = useState(0);
+  const beginCheckoutSent = useRef(false);
 
   const buyNowId = searchParams.get('id');
   const buyNowItem = buyNowId ? {
@@ -74,6 +76,12 @@ export default function CheckoutView() {
 
   const orderItems = buyNowItem ? [buyNowItem] : items;
   const orderTotal = buyNowItem ? buyNowItem.price * (buyNowItem.quantity) : total;
+
+  useEffect(() => {
+    if (beginCheckoutSent.current || orderItems.length === 0 || orderTotal <= 0 || orderItems.some((item) => item.id <= 0 || item.quantity <= 0)) return;
+    beginCheckoutSent.current = true;
+    emitMarketingEvent({ event: 'begin_checkout', currency: 'NGN', value: orderTotal, items: orderItems.map((item) => ({ item_id: String(item.id), item_name: item.name, price: item.price, quantity: item.quantity })) });
+  }, [orderItems, orderTotal]);
 
   const [form, setForm] = useState({
     email: '', firstName: '', lastName: '', company: '',

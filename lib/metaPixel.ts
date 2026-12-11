@@ -10,11 +10,12 @@
  * development or when no Meta Pixel ID is configured): it silently no-ops.
  */
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
+import { emitMarketingEvent, MARKETING_INTEGRATIONS_ENABLED } from '@/lib/marketingTracking';
+import { getMarketingConsent } from '@/lib/marketingConsent';
 
 declare global {
   interface Window {
-    fbq?: (...args: any[]) => void;
+    fbq?: (...args: unknown[]) => void;
   }
 }
 
@@ -29,7 +30,16 @@ declare global {
  * @param data Optional extra data to attach (e.g. `{ content_name: 'Power Calculator' }`).
  */
 export function trackLead(data?: Record<string, unknown>): void {
-  if (typeof window === 'undefined' || typeof window.fbq !== 'function') return;
+  if (typeof window === 'undefined') return;
+  if (MARKETING_INTEGRATIONS_ENABLED && (!window.__pragMarketingConfig || window.__pragMarketingConfig.migrated)) {
+    emitMarketingEvent({ event: 'generate_lead', ...(data ?? {}) });
+    return;
+  }
+  if (!MARKETING_INTEGRATIONS_ENABLED) {
+    if (typeof window.fbq === 'function') window.fbq('track', 'Lead', data ?? {});
+    return;
+  }
+  if (!getMarketingConsent().marketing || typeof window.fbq !== 'function') return;
   window.fbq('track', 'Lead', data ?? {});
 }
 
@@ -38,6 +48,6 @@ export function trackLead(data?: Record<string, unknown>): void {
  * useful for general enquiry form submissions.
  */
 export function trackContact(data?: Record<string, unknown>): void {
-  if (typeof window === 'undefined' || typeof window.fbq !== 'function') return;
+  if (typeof window === 'undefined' || !getMarketingConsent().marketing || typeof window.fbq !== 'function') return;
   window.fbq('track', 'Contact', data ?? {});
 }

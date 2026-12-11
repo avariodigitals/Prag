@@ -1,7 +1,7 @@
 'use client';
 
 import Image from 'next/image';
-import { useState, useSyncExternalStore, type FormEvent } from 'react';
+import { useEffect, useState, useSyncExternalStore, type FormEvent } from 'react';
 import { Minus, Plus, ShieldCheck, Truck, LifeBuoy, MapPin, ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 import type { Product, Store } from '@/lib/types';
@@ -10,6 +10,7 @@ import { formatPrice } from '@/lib/woocommerce';
 import { useCart } from '@/lib/CartContext';
 import { useRouter } from 'next/navigation';
 import ProductCard from './ProductCard';
+import { emitMarketingEvent } from '@/lib/marketingTracking';
 
 function cleanWpContent(html: string): string {
   return html
@@ -165,6 +166,10 @@ export default function ProductDetailView({ product, relatedProducts, reviews, t
   const [addedToCart, setAddedToCart] = useState(false);
   const [adding, setAdding] = useState(false);
 
+  useEffect(() => {
+    emitMarketingEvent({ event: 'view_item', currency: 'NGN', value: Number(product.price) || 0, items: [{ item_id: String(product.id), item_name: product.name, price: Number(product.price) || 0, quantity: 1 }] });
+  }, [product.id, product.name, product.price]);
+
   function normalizedPrice(value: string): number {
     const n = Number(String(value ?? '').replace(/[^0-9.-]/g, ''));
     return Number.isFinite(n) ? n : 0;
@@ -189,6 +194,7 @@ export default function ProductDetailView({ product, relatedProducts, reviews, t
         image: product.images?.[0]?.src ?? '',
       });
     }
+    emitMarketingEvent({ event: 'add_to_cart', currency: 'NGN', value: Number(product.price) * qty, items: [{ item_id: String(product.id), item_name: product.name, price: Number(product.price), quantity: qty }] });
     setTimeout(() => {
       setAdding(false);
       setAddedToCart(true);

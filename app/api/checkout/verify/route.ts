@@ -17,6 +17,15 @@ interface VerifyRequest {
   order_id: number;
 }
 
+interface WooOrder {
+  id: number;
+  total: string;
+  currency: string;
+  status: string;
+  set_paid: boolean;
+  transaction_id: string;
+}
+
 function wcBase() {
   const url = process.env.NEXT_PUBLIC_WP_API_URL || 'https://central.prag.global/wp-json';
   return url.replace('/wp-json', '/wp-json/wc/v3');
@@ -24,6 +33,12 @@ function wcBase() {
 
 function authQuery() {
   return `consumer_key=${process.env.WC_CONSUMER_KEY ?? ''}&consumer_secret=${process.env.WC_CONSUMER_SECRET ?? ''}`;
+}
+
+async function fetchOrder(orderId: number): Promise<WooOrder | null> {
+  const response = await fetch(`${wcBase()}/orders/${orderId}?${authQuery()}`, { cache: 'no-store' });
+  if (!response.ok) return null;
+  return await response.json() as WooOrder;
 }
 
 export async function POST(req: NextRequest) {
@@ -38,6 +53,9 @@ export async function POST(req: NextRequest) {
     if (!reference || !order_id) {
       return NextResponse.json({ error: 'Missing reference or order_id' }, { status: 400 });
     }
+
+    const order = await fetchOrder(Number(order_id));
+    if (!order || order.id !== Number(order_id)) return NextResponse.json({ error: 'Order not found.' }, { status: 404 });
 
     const paystackSecret = process.env.PAYSTACK_SECRET_KEY;
     if (!paystackSecret) {
@@ -62,6 +80,17 @@ export async function POST(req: NextRequest) {
     if (!verifyData.status || verifyData.data?.status !== 'success') {
       return NextResponse.json({ error: 'Payment not successful', paystackStatus: verifyData.data?.status }, { status: 402 });
     }
+    if (verifyData.data?.reference !== reference) {
+      return NextResponse.json({ error: 'Verified payment reference does not match this request.' }, { status: 409 });
+    }
+    const expectedKobo = Math.round(Number(order.total) * 100);
+    if (!Number.isFinite(expectedKobo) || verifyData.data?.amount !== expectedKobo || verifyData.data?.currency !== order.currency) {
+      return NextResponse.json({ error: 'Verified payment does not match this order.' }, { status: 409 });
+    }
+    if (order.set_paid && ['processing', 'completed'].includes(order.status)) {
+      if (order.transaction_id === reference) return NextResponse.json({ success: true, reference, order_id });
+      return NextResponse.json({ error: 'This order is already paid with a different transaction.' }, { status: 409 });
+    }
 
     // Mark WooCommerce order as processing
     const updateRes = await fetch(`${wcBase()}/orders/${order_id}?${authQuery()}`, {
@@ -76,9 +105,13 @@ export async function POST(req: NextRequest) {
     });
 
     if (!updateRes.ok) {
-      // Payment succeeded but order update failed — log and still return success
-      // so the user is not shown an error for a completed payment
       console.error('WC order update failed after successful Paystack payment', order_id, reference);
+      return NextResponse.json({ success: false, pending: true }, { status: 202 });
+    }
+
+    const confirmed = await fetchOrder(Number(order_id));
+    if (!confirmed || !confirmed.set_paid || !['processing', 'completed'].includes(confirmed.status) || confirmed.transaction_id !== reference) {
+      return NextResponse.json({ success: false, pending: true }, { status: 202 });
     }
 
     return NextResponse.json({ success: true, reference, order_id });

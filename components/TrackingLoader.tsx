@@ -4,7 +4,10 @@ import Script from 'next/script';
 import { resolveSalesIqWidgetCode, stripSalesIqEmbed } from '@/lib/salesiq';
 import { Headphones, MessageCircle, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { usePathname } from 'next/navigation';
 import UnifiedChatLauncher from '@/components/UnifiedChatLauncher';
+import { getMarketingConsent, subscribeMarketingConsent, type MarketingConsent } from '@/lib/marketingConsent';
+import { emitMarketingEvent, MARKETING_INTEGRATIONS_ENABLED, type PublicMarketingConfig } from '@/lib/marketingTracking';
 
 interface TrackingConfig {
   googleAnalyticsId?: string;
@@ -24,7 +27,6 @@ interface TrackingConfig {
 // Default GA4 measurement ID for the shop domain. Used when the admin config
 // is unavailable or does not specify one.
 const DEFAULT_GA_ID = 'G-K1FJPNG5K9';
-
 interface SiteSettings {
   whatsapp?: string;
 }
@@ -34,6 +36,10 @@ export default function TrackingLoader({ salesIqEnvironmentCode = '' }: { salesI
   const [cfgResolved, setCfgResolved] = useState(false);
   const [fallbackWhatsapp, setFallbackWhatsapp] = useState('');
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [marketing, setMarketing] = useState<PublicMarketingConfig | null>(null);
+  const [marketingResolved, setMarketingResolved] = useState(false);
+  const [consent, setConsent] = useState<MarketingConsent>({ analytics: false, marketing: false });
+  const pathname = usePathname();
   const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -69,6 +75,76 @@ export default function TrackingLoader({ salesIqEnvironmentCode = '' }: { salesI
       });
   }, []);
 
+  useEffect(() => {
+    fetch('/api/marketing-config', { cache: 'no-store' })
+      .then(async (response) => {
+        if (!response.ok) throw new Error('Marketing config unavailable');
+        return response.json() as Promise<PublicMarketingConfig>;
+      })
+      .then((value) => {
+        setMarketing(value);
+        window.__pragMarketingConfig = MARKETING_INTEGRATIONS_ENABLED ? value : { ...value, migrated: false };
+        const pending = window.__pragMarketingPendingEvents ?? [];
+        window.__pragMarketingPendingEvents = [];
+        pending.forEach(emitMarketingEvent);
+      })
+      .catch(() => setMarketing(null))
+      .finally(() => setMarketingResolved(true));
+    queueMicrotask(() => setConsent(getMarketingConsent()));
+    return subscribeMarketingConsent((value) => {
+      setConsent(value);
+      window.__pragMarketingConsent = value;
+    });
+  }, []);
+
+  useEffect(() => { window.__pragMarketingConsent = consent; }, [consent]);
+
+  useEffect(() => {
+    const trackContactClick = (event: MouseEvent) => {
+      const target = event.target instanceof Element ? event.target : null;
+      if (!target) return;
+      const phone = target.closest<HTMLAnchorElement>('a[href^="tel:"]');
+      if (phone) {
+        emitMarketingEvent({ event: 'phone_click', link_type: 'phone' });
+        return;
+      }
+      const whatsapp = target.closest<HTMLAnchorElement>('a[href*="wa.me/"], a[href*="api.whatsapp.com/send"]');
+      if (!whatsapp) return;
+      try {
+        const url = new URL(whatsapp.href);
+        if (/^\/\d+/.test(url.pathname) || url.searchParams.has('phone')) {
+          emitMarketingEvent({ event: 'whatsapp_click', link_type: 'whatsapp' });
+        }
+      } catch {}
+    };
+    document.addEventListener('click', trackContactClick);
+    return () => document.removeEventListener('click', trackContactClick);
+  }, []);
+
+  useEffect(() => {
+    const states = {
+      analytics_storage: consent.analytics ? 'granted' : 'denied',
+      ad_storage: consent.marketing ? 'granted' : 'denied',
+      ad_user_data: consent.marketing ? 'granted' : 'denied',
+      ad_personalization: consent.marketing ? 'granted' : 'denied',
+    };
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = window.gtag || ((...args) => window.dataLayer?.push(args as unknown as Record<string, unknown>));
+    if (MARKETING_INTEGRATIONS_ENABLED) window.gtag('consent', 'default', states);
+    window.dataLayer.push({ event: 'prag_consent_update', ...states });
+    window.gtag?.('consent', 'update', states);
+    if (!consent.marketing) {
+      window.fbq?.('consent', 'revoke');
+      window.ttq?.revokeConsent?.();
+      window.snaptr?.('consent', 'revoke');
+    }
+  }, [consent]);
+
+  useEffect(() => {
+    if (!marketingResolved || !marketing || !pathname || (!consent.analytics && !consent.marketing)) return;
+    emitMarketingEvent({ event: 'page_view', page_location: `${window.location.origin}${pathname}`, page_title: document.title });
+  }, [marketingResolved, marketing, pathname, consent]);
+
   // No close button in the pop-out — clicking anywhere outside hides it.
   useEffect(() => {
     if (!isMenuOpen) return;
@@ -79,12 +155,25 @@ export default function TrackingLoader({ salesIqEnvironmentCode = '' }: { salesI
     return () => document.removeEventListener('mousedown', onDocPointerDown);
   }, [isMenuOpen]);
 
-  // Wait for the config before loading GA/GTM so the correct IDs are used.
-  // On failure, fall back to the default GA ID rather than losing analytics.
+  // A config outage fails closed; legacy IDs are used only while the server
+  // explicitly reports that the site has not migrated.
   if (!cfgResolved) return null;
 
-  const gaId = (cfg?.googleAnalyticsId ?? '').trim() || DEFAULT_GA_ID;
-  const gtmId = (cfg?.googleTagManagerId ?? '').trim();
+  const migrated = marketing?.migrated === true;
+  const modeId = (key: 'ga4' | 'gtm' | 'meta' | 'tiktok' | 'snapchat', legacyId: string) => {
+    if (!MARKETING_INTEGRATIONS_ENABLED) return legacyId;
+    if (!marketingResolved || !marketing) return '';
+    const item = marketing.providers[key];
+    if (!migrated) return item?.enabled && item.delivery === 'direct' ? item.id.trim() : '';
+    return item?.enabled && item.delivery === 'direct' ? item.id.trim() : '';
+  };
+  const gaId = modeId('ga4', (cfg?.googleAnalyticsId ?? '').trim() || DEFAULT_GA_ID);
+  const gtmId = modeId('gtm', (cfg?.googleTagManagerId ?? '').trim());
+  const metaId = modeId('meta', (cfg?.metaPixelId ?? '').trim());
+  const tiktokId = modeId('tiktok', (cfg?.tiktokPixelId ?? '').trim());
+  const snapchatId = MARKETING_INTEGRATIONS_ENABLED ? modeId('snapchat', '') : '';
+  const allowAnalytics = MARKETING_INTEGRATIONS_ENABLED ? consent.analytics : true;
+  const allowMarketing = MARKETING_INTEGRATIONS_ENABLED ? consent.marketing : true;
 
   const salesIqCode = resolveSalesIqWidgetCode(salesIqEnvironmentCode, cfg?.zohoSalesIqCode);
 
@@ -147,18 +236,13 @@ export default function TrackingLoader({ salesIqEnvironmentCode = '' }: { salesI
 
   return (
     <>
-      <Script
-        async
-        src={`https://www.googletagmanager.com/gtag/js?id=${gaId}`}
-        strategy="afterInteractive"
-      />
-      <Script id="ga-init" strategy="afterInteractive">
-        {`window.dataLayer = window.dataLayer || []; function gtag(){dataLayer.push(arguments);} gtag('js', new Date()); gtag('config', '${gaId}');`}
-      </Script>
-      {gtmId && (
+      {gaId && allowAnalytics && <Script id="ga-loader" async src={`https://www.googletagmanager.com/gtag/js?id=${gaId}`} strategy="afterInteractive" onReady={() => { window.dataLayer = window.dataLayer || []; window.gtag = window.gtag || ((...args) => window.dataLayer?.push(args as unknown as Record<string, unknown>)); window.gtag('js', new Date()); window.gtag('config', gaId, { send_page_view: MARKETING_INTEGRATIONS_ENABLED ? migrated ? false : true : true }); }} />}
+      {gtmId && (!MARKETING_INTEGRATIONS_ENABLED || consent.analytics || consent.marketing) && (
         <Script id="gtm-loader" strategy="afterInteractive"
           dangerouslySetInnerHTML={{
-            __html: `(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','${gtmId}');`,
+            __html: MARKETING_INTEGRATIONS_ENABLED
+              ? `(function(w,d,s,l,i){w[l]=w[l]||[];w.gtag=w.gtag||function(){w[l].push(arguments)};w.gtag('consent','default',{analytics_storage:'${consent.analytics ? 'granted' : 'denied'}',ad_storage:'${consent.marketing ? 'granted' : 'denied'}',ad_user_data:'${consent.marketing ? 'granted' : 'denied'}',ad_personalization:'${consent.marketing ? 'granted' : 'denied'}'});w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','${gtmId}');`
+              : `(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','${gtmId}');`,
           }} />
       )}
 
@@ -167,19 +251,21 @@ export default function TrackingLoader({ salesIqEnvironmentCode = '' }: { salesI
           dangerouslySetInnerHTML={{ __html: customHeadScripts }} />
       )}
 
-      {cfg?.metaPixelId && (
+      {metaId && allowMarketing && (
         <Script id="meta-pixel" strategy="afterInteractive"
           dangerouslySetInnerHTML={{
-            __html: `!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','${cfg.metaPixelId}');fbq('track','PageView');`,
+            __html: `!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','${metaId}');${migrated ? '' : "fbq('track','PageView');"}`,
           }} />
       )}
 
-      {cfg?.tiktokPixelId && (
+      {tiktokId && allowMarketing && (
         <Script id="tiktok-pixel" strategy="afterInteractive"
           dangerouslySetInnerHTML={{
-            __html: `!function(w,d,t){w.TiktokAnalyticsObject=t;var ttq=w[t]=w[t]||[];ttq.methods=["page","track","identify","instances","debug","on","off","once","ready","alias","group","enableCookie","disableCookie","holdConsent","revokeConsent","grantConsent"],ttq.setAndDefer=function(t,e){t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}};for(var i=0;i<ttq.methods.length;i++)ttq.setAndDefer(ttq,ttq.methods[i]);ttq.load=function(e,n){var r="https://analytics.tiktok.com/i18n/pixel/events.js",o=n&&n.partner;ttq._i=ttq._i||{},ttq._i[e]=[],ttq._i[e]._u=r,ttq._t=ttq._t||{},ttq._t[e]=+new Date,ttq._o=ttq._o||{},ttq._o[e]=n||{};n=document.createElement("script");n.type="text/javascript",n.async=!0,n.src=r+"?sdkid="+e+"&lib="+t;e=document.getElementsByTagName("script")[0];e.parentNode.insertBefore(n,e)};ttq.load('${cfg.tiktokPixelId}');ttq.page();}(window,document,'ttq');`,
+            __html: `!function(w,d,t){w.TiktokAnalyticsObject=t;var ttq=w[t]=w[t]||[];ttq.methods=["page","track","identify","instances","debug","on","off","once","ready","alias","group","enableCookie","disableCookie","holdConsent","revokeConsent","grantConsent"],ttq.setAndDefer=function(t,e){t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}};for(var i=0;i<ttq.methods.length;i++)ttq.setAndDefer(ttq,ttq.methods[i]);ttq.load=function(e,n){var r="https://analytics.tiktok.com/i18n/pixel/events.js",o=n&&n.partner;ttq._i=ttq._i||{},ttq._i[e]=[],ttq._i[e]._u=r,ttq._t=ttq._t||{},ttq._t[e]=+new Date,ttq._o=ttq._o||{},ttq._o[e]=n||{};n=document.createElement("script");n.type="text/javascript",n.async=!0,n.src=r+"?sdkid="+e+"&lib="+t;e=document.getElementsByTagName("script")[0];e.parentNode.insertBefore(n,e)};ttq.load('${tiktokId}');${migrated ? '' : 'ttq.page();'}}(window,document,'ttq');`,
           }} />
       )}
+
+      {snapchatId && allowMarketing && <Script id="snap-pixel" strategy="afterInteractive" dangerouslySetInnerHTML={{ __html: `!function(e,t,n){if(e.snaptr)return;var a=e.snaptr=function(){a.handleRequest?a.handleRequest.apply(a,arguments):a.queue.push(arguments)};a.queue=[];var r=t.createElement('script');r.async=!0;r.src=n;var s=t.getElementsByTagName('script')[0];s.parentNode.insertBefore(r,s)}(window,document,'https://sc-static.net/scevent.min.js');snaptr('init','${snapchatId}');` }} />}
 
       {customBodyScripts && (
         <Script id="custom-body" strategy="afterInteractive"

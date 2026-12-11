@@ -17,12 +17,18 @@ class Prag_User_Access {
         add_action('admin_notices', [$this, 'password_change_notice']);
         add_filter('rest_pre_dispatch', [$this, 'guard_rest'], 10, 3);
         add_filter('map_meta_cap', [$this, 'guard_post_capability'], 20, 4);
+        add_filter('allowed_redirect_hosts', [$this, 'allow_portal_invite_redirect']);
     }
 
     private function config() {
         $raw = get_option('prag_admin_config', '');
         $config = is_array($raw) ? $raw : json_decode($raw, true);
         return is_array($config) ? $config : [];
+    }
+
+    public function allow_portal_invite_redirect($hosts) {
+        $hosts[] = 'portal.prag.global';
+        return array_values(array_unique($hosts));
     }
 
     /** null means administrator; [] means no managed modules. WP caps still apply. */
@@ -200,7 +206,9 @@ class Prag_User_Access {
             $this->pending_welcomes[$user_id] = ['password' => $password, 'staff_created' => true];
             update_user_meta($user_id, 'prag_must_change_password', 1);
             update_user_meta($user_id, 'prag_welcome_email_status', 'pending');
-            $sent = $this->send_welcome($user_id);
+            $sent = !empty($state['marketingAgencyInvite'])
+                ? $this->send_marketing_invite($user_id, null, $state)
+                : $this->send_welcome($user_id);
             if (!$sent) return new WP_Error('prag_welcome_failed', 'The password was replaced, but the email could not be sent. Check mail settings and retry Resend Access Email.', ['status' => 502]);
             set_transient($cooldown, 1, 300);
             return ['success' => true, 'message' => 'A fresh temporary password and login link were emailed to the account address. The previous password no longer works.'];
@@ -220,7 +228,51 @@ class Prag_User_Access {
     }
 
     public function welcome_rest_user($user, $request, $creating) {
-        if ($creating) $this->send_welcome($user->ID);
+        if (!$creating) return;
+        if (is_object($request) && method_exists($request, 'get_param') && $request->get_param('prag_marketing_invite')) {
+            $this->send_marketing_invite($user->ID, $request);
+            return;
+        }
+        $this->send_welcome($user->ID);
+    }
+
+    private function send_marketing_invite($user_id, $request = null, $state = []) {
+        unset($this->pending_welcomes[$user_id]);
+        $user = get_userdata($user_id);
+        if (!$user || !$user->user_email) return false;
+        $config_state = $this->config()['users'][(string) $user_id] ?? [];
+        $state = is_array($state) ? array_merge($config_state, $state) : $config_state;
+        $read_param = function($key, $fallback = '') use ($request) {
+            return is_object($request) && method_exists($request, 'get_param') ? (string) ($request->get_param($key) ?? $fallback) : (string) $fallback;
+        };
+        $expires = $read_param('prag_marketing_invite_expires_at', $state['marketingAgencyInviteExpiresAt'] ?? '');
+        $inviter = $read_param('prag_marketing_invite_sent_by', $state['marketingAgencyInvitedBy'] ?? 'PRAG');
+        $date = $expires ? gmdate('F j, Y', strtotime($expires)) : 'until revoked';
+        $escape = function($value) { return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); };
+        $name = $escape($user->display_name);
+        $inviter_html = $escape($inviter);
+        $date_html = $escape($date);
+        $key = get_password_reset_key($user);
+        $accept_url = !is_wp_error($key)
+            ? network_site_url('wp-login.php?action=rp&key=' . rawurlencode($key) . '&login=' . rawurlencode($user->user_login) . '&redirect_to=' . rawurlencode('https://portal.prag.global/login'), 'login')
+            : 'https://portal.prag.global/login';
+        $html = '<!doctype html><html><body style="margin:0;background:#f3f6fa;font-family:Arial,Helvetica,sans-serif;color:#172033"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="padding:32px 12px;background:#f3f6fa"><tr><td align="center"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;background:#fff;border:1px solid #e3e9f0;border-radius:14px;overflow:hidden"><tr><td style="padding:24px 32px;background:#075985;color:#fff;font-size:18px;font-weight:bold;letter-spacing:.04em">PRAG Technologies</td></tr><tr><td style="padding:32px"><h1 style="margin:0 0 22px;font-size:25px;line-height:1.25;color:#172033">Your PRAG portal invitation</h1><p style="margin:0 0 16px;line-height:1.6">Hi ' . $name . ',</p><p style="margin:0 0 24px;line-height:1.6">' . $inviter_html . ' has invited you to access the PRAG portal to support the website’s marketing integrations.</p><p style="margin:0 0 24px"><a href="' . $escape($accept_url) . '" style="display:inline-block;padding:13px 20px;background:#075985;color:#fff;text-decoration:none;border-radius:8px;font-weight:bold">Accept invitation</a></p><p style="margin:0 0 22px;color:#526174;line-height:1.6">Your portal access is available until ' . $date_html . '.</p><p style="margin:0;color:#68778a;font-size:13px;line-height:1.6">If you weren’t expecting this invitation, you can ignore this email.</p></td></tr><tr><td style="padding:18px 32px;border-top:1px solid #e8edf2;color:#8793a2;font-size:12px">PRAG Technologies</td></tr></table></td></tr></table></body></html>';
+        $smtp = $this->config()['smtp'] ?? [];
+        $configure_mailer = function($mailer) use ($smtp) {
+            if (!empty($smtp['useWordPressMailer']) || empty($smtp['host']) || empty($smtp['username']) || empty($smtp['password'])) return;
+            $mailer->isSMTP(); $mailer->Host = $smtp['host']; $mailer->Port = (int) ($smtp['port'] ?? 587);
+            $mailer->SMTPAuth = true; $mailer->Username = $smtp['username']; $mailer->Password = $smtp['password'];
+            $mailer->SMTPSecure = !empty($smtp['secure']) ? 'ssl' : 'tls';
+            if (!empty($smtp['fromEmail'])) $mailer->setFrom($smtp['fromEmail'], $smtp['fromName'] ?? 'PRAG');
+        };
+        add_action('phpmailer_init', $configure_mailer, 999);
+        $headers = ['Content-Type: text/html; charset=UTF-8'];
+        $sent = false;
+        try { $sent = wp_mail($user->user_email, 'Your PRAG portal invitation', $html, $headers); }
+        catch (Throwable $error) { /* Keep transport details and credentials out of logs. */ }
+        finally { remove_action('phpmailer_init', $configure_mailer, 999); }
+        update_user_meta($user_id, 'prag_welcome_email_status', $sent ? 'sent' : 'failed');
+        return $sent;
     }
 
     public function send_pending_welcomes() {

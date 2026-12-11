@@ -2,7 +2,9 @@
 
 import Link from 'next/link';
 import { CheckCircle } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { emitMarketingEvent, hasMarketingEventDestination } from '@/lib/marketingTracking';
+import { getMarketingConsent, subscribeMarketingConsent } from '@/lib/marketingConsent';
 
 interface Props {
   orderId: string;
@@ -11,6 +13,7 @@ interface Props {
   lastName?: string;
   email?: string;
   phone?: string;
+  purchase?: { transactionId: string; value: number; currency: string; items: Array<{ item_id: string; item_name: string; quantity: number; price: number }> } | null;
 }
 
 function buildPassword() {
@@ -25,10 +28,32 @@ export default function OrderReceivedModal({
   lastName = '',
   email = '',
   phone = '',
+  purchase = null,
 }: Props) {
   const [creating, setCreating] = useState(false);
   const [created, setCreated] = useState(false);
   const [accountError, setAccountError] = useState('');
+
+  useEffect(() => {
+    if (!purchase || !purchase.transactionId) return;
+    const dedupeKey = `prag_purchase_sent_${purchase.transactionId}`;
+    const maybeSend = () => {
+      const marketingConfig = window.__pragMarketingConfig;
+      const consent = getMarketingConsent();
+      if (!marketingConfig?.migrated || (!consent.analytics && !consent.marketing) || !hasMarketingEventDestination('purchase')) return;
+      try { if (window.localStorage.getItem(dedupeKey)) return; } catch {}
+      emitMarketingEvent({
+        event: 'purchase', transaction_id: purchase.transactionId,
+        value: purchase.value, currency: purchase.currency, items: purchase.items,
+      });
+      try { window.localStorage.setItem(dedupeKey, '1'); } catch {}
+      window.clearInterval(interval);
+    };
+    const interval = window.setInterval(maybeSend, 500);
+    const unsubscribe = subscribeMarketingConsent(maybeSend);
+    maybeSend();
+    return () => { window.clearInterval(interval); unsubscribe(); };
+  }, [purchase]);
 
   async function createAccount() {
     if (!email) {

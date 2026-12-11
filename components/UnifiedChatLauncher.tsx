@@ -2,6 +2,7 @@
 
 import { ArrowLeft, ChevronRight, Headphones, MessagesSquare, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { emitMarketingEvent } from '@/lib/marketingTracking';
 
 type Panel = 'options' | 'whatsapp';
 
@@ -56,6 +57,7 @@ export default function UnifiedChatLauncher({ whatsappEnabled, whatsappNumber, w
   }
 
   function openWhatsApp(destination: string, message: string) {
+    emitMarketingEvent({ event: 'whatsapp_click', link_type: 'whatsapp' });
     window.open(withPrefill(`https://wa.me/${destination}`, message), '_blank', 'noopener,noreferrer');
     closeMenu();
   }

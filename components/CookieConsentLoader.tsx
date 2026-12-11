@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import { setMarketingConsent } from '@/lib/marketingConsent';
 
 const CONSENT_SCRIPT_SRC = 'https://www.termsfeed.com/public/cookie-consent/4.2.0/cookie-consent.js';
 
@@ -186,6 +187,46 @@ export default function CookieConsentLoader() {
 
     injectOverrides();
 
+    const acceptedCookie = document.cookie.match(/(?:^|;\s*)cookie_consent_user_accepted=(true|false)/)?.[1];
+    if (acceptedCookie === 'true') setMarketingConsent({ analytics: true, marketing: true });
+    if (acceptedCookie === 'false') setMarketingConsent({ analytics: false, marketing: false });
+    const handleConsentChoice = (event: MouseEvent) => {
+      const target = event.target instanceof Element ? event.target.closest('button, a') : null;
+      if (!target) return;
+      if (target.matches('.cc-nb-okagree')) setMarketingConsent({ analytics: true, marketing: true });
+      if (target.matches('.cc-nb-reject')) setMarketingConsent({ analytics: false, marketing: false });
+      if (target.matches('.cc-cp-foot-save, .cc-cp-foot-button')) {
+        window.setTimeout(() => {
+          const checks = Array.from(document.querySelectorAll<HTMLInputElement>('#termsfeed-com---preferences-center input[type="checkbox"]'));
+          if (!checks.length) return;
+          const categories = checks.map((input) => ({
+            label: `${input.getAttribute('name') || ''} ${input.getAttribute('aria-label') || ''} ${input.closest('label')?.textContent || ''}`.toLowerCase(),
+            checked: input.checked,
+          }));
+          const analytics = categories.some((item) => item.checked && /analytics|statistics|performance/.test(item.label));
+          const marketing = categories.some((item) => item.checked && /marketing|advertising|targeting/.test(item.label));
+          setMarketingConsent({ analytics, marketing });
+        }, 0);
+      }
+    };
+    document.addEventListener('click', handleConsentChoice, true);
+
+    const bindNoticeButtons = () => {
+      const agree = document.querySelector<HTMLElement>('.cc-nb-okagree');
+      const basic = document.querySelector<HTMLElement>('.cc-nb-reject');
+      if (agree && agree.textContent?.trim() !== 'Accept recommended') agree.textContent = 'Accept recommended';
+      if (basic && basic.textContent?.trim() !== 'Use basic cookies') basic.textContent = 'Use basic cookies';
+      const noticeText = document.querySelector<HTMLElement>('.cc-nb-text');
+      if (noticeText && !noticeText.querySelector('[data-prag-consent-description]')) {
+        const explanation = document.createElement('span');
+        explanation.dataset.pragConsentDescription = 'true';
+        explanation.textContent = ' Basic cookies are necessary for the site. Recommended cookies also enable Analytics and Marketing.';
+        noticeText.append(' ', explanation);
+      }
+    };
+    const consentUiObserver = new MutationObserver(bindNoticeButtons);
+    consentUiObserver.observe(document.documentElement, { childList: true, subtree: true });
+
     const openPreferencesCenter = () => {
       if (!window.cookieconsent) return false;
 
@@ -236,7 +277,13 @@ export default function CookieConsentLoader() {
 
     bindPreferencesLink();
 
-    if (runConsent()) return;
+    if (runConsent()) {
+      bindNoticeButtons();
+      return () => {
+        consentUiObserver.disconnect();
+        document.removeEventListener('click', handleConsentChoice, true);
+      };
+    }
 
     let script = document.querySelector('script[data-prag-cookie-consent="true"]') as HTMLScriptElement | null;
     if (!script) {
@@ -252,6 +299,7 @@ export default function CookieConsentLoader() {
       injectOverrides();
       runConsent();
       bindPreferencesLink();
+      bindNoticeButtons();
     };
 
     script.addEventListener('load', onLoad);
@@ -262,14 +310,17 @@ export default function CookieConsentLoader() {
       attempts += 1;
       injectOverrides();
       bindPreferencesLink();
+      bindNoticeButtons();
       if (runConsent() || attempts >= maxAttempts) {
         window.clearInterval(interval);
       }
     }, 250);
 
     return () => {
+      document.removeEventListener('click', handleConsentChoice, true);
       script?.removeEventListener('load', onLoad);
       window.clearInterval(interval);
+      consentUiObserver.disconnect();
     };
   }, []);
 

@@ -139,4 +139,19 @@ $send_ok = false;
 $result = $access->resend_welcome($request);
 check(is_wp_error($result) && $result->code === 'prag_welcome_failed', 'Failed resend explicitly reports the changed password and mail failure');
 check(!get_option('prag_welcome_resend_lock_261') && !get_transient('prag_welcome_resend_261'), 'Mail failure releases the lock and allows correction and retry');
+$users[303] = user_fixture(303, ['subscriber']);
+$send_ok = true;
+$access->queue_welcome(303, ['user_pass' => 'agency-temp-password']);
+$invite_request = new TestRequest('', 'POST', [
+    'prag_marketing_invite' => true,
+    'prag_marketing_invite_expires_at' => '2026-12-18T23:59:59.999Z',
+    'prag_marketing_invite_sent_by' => 'editor@example.test',
+]);
+$access->welcome_rest_user($users[303], $invite_request, true);
+$invite_email = end($messages);
+check($invite_email['subject'] === 'Your PRAG portal invitation', 'Marketing invite uses the requested subject');
+check(strpos($invite_email['body'], 'Hi Test User,') !== false && strpos($invite_email['body'], 'editor@example.test has invited you to access the PRAG portal to support the website’s marketing integrations.') !== false, 'Marketing invite uses the requested greeting and invitation copy');
+check(strpos($invite_email['body'], 'Accept invitation') !== false && strpos($invite_email['body'], 'December 18, 2026') !== false, 'Marketing invite includes acceptance link and expiry date');
+check(strpos($invite_email['body'], 'agency-temp-password') === false && get_user_meta(303, 'prag_welcome_email_status', true) === 'sent', 'Marketing invite does not expose temporary passwords and records email status');
+check(in_array('portal.prag.global', $access->allow_portal_invite_redirect([]), true), 'Password setup redirects only to the PRAG portal host');
 echo "All account access and onboarding tests passed.\n";

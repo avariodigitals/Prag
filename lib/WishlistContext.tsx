@@ -22,12 +22,9 @@ export function WishlistProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     fetch('/api/wishlist')
-      .then((r) => {
-        setAuthed(r.status !== 401);
-        if (r.status === 401) return null;
-        return r.json().catch(() => null);
-      })
+      .then((r) => r.ok ? r.json().catch(() => null) : null)
       .then((data) => {
+        setAuthed(data?.authenticated === true);
         if (data && Array.isArray(data.items)) setItems(data.items);
       })
       .catch(() => { setAuthed(false); })

@@ -10,20 +10,22 @@ async function getToken() {
 
 export async function GET() {
   const token = await getToken();
-  if (!token) return NextResponse.json({ items: [] }, { status: 401 });
+  // An empty wishlist is the expected state for a signed-out visitor. Return
+  // it as a successful read so normal page loads do not produce console 401s.
+  if (!token) return NextResponse.json({ items: [], authenticated: false });
 
   try {
     const res = await fetch(`${WP_API_URL}/wp/v2/users/me?_fields=meta`, {
       headers: { Authorization: `Bearer ${token}` },
       next: { revalidate: 0 },
     });
-    if (!res.ok) return NextResponse.json({ items: [] });
+    if (!res.ok) return NextResponse.json({ items: [], authenticated: true });
     const data = await res.json();
     const raw = data?.meta?.prag_wishlist ?? '[]';
     const items = typeof raw === 'string' ? JSON.parse(raw) : raw;
-    return NextResponse.json({ items });
+    return NextResponse.json({ items, authenticated: true });
   } catch {
-    return NextResponse.json({ items: [] });
+    return NextResponse.json({ items: [], authenticated: true });
   }
 }
 

@@ -1,13 +1,15 @@
 'use client';
 
 import Script from 'next/script';
+import AdminScripts from '@/components/AdminScripts';
 import { resolveSalesIqWidgetCode, stripSalesIqEmbed } from '@/lib/salesiq';
 import { Headphones, MessageCircle, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import UnifiedChatLauncher from '@/components/UnifiedChatLauncher';
 import { getMarketingConsent, subscribeMarketingConsent, type MarketingConsent } from '@/lib/marketingConsent';
-import { emitMarketingEvent, MARKETING_INTEGRATIONS_ENABLED, type PublicMarketingConfig } from '@/lib/marketingTracking';
+import { emitMarketingEvent, flushPendingMarketingEvents, MARKETING_INTEGRATIONS_ENABLED, type PublicMarketingConfig } from '@/lib/marketingTracking';
+import { discardRevokedMarketingEvents, markMarketingProviderReady } from '@/lib/marketingDelivery';
 
 interface TrackingConfig {
   googleAnalyticsId?: string;
@@ -40,6 +42,7 @@ export default function TrackingLoader({ salesIqEnvironmentCode = '' }: { salesI
   const [marketingResolved, setMarketingResolved] = useState(false);
   const [consent, setConsent] = useState<MarketingConsent>({ analytics: false, marketing: false });
   const pathname = usePathname();
+  const consentDefaultsSet = useRef(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -84,20 +87,25 @@ export default function TrackingLoader({ salesIqEnvironmentCode = '' }: { salesI
       .then((value) => {
         setMarketing(value);
         window.__pragMarketingConfig = MARKETING_INTEGRATIONS_ENABLED ? value : { ...value, migrated: false };
-        const pending = window.__pragMarketingPendingEvents ?? [];
-        window.__pragMarketingPendingEvents = [];
-        pending.forEach(emitMarketingEvent);
+        flushPendingMarketingEvents();
       })
       .catch(() => setMarketing(null))
       .finally(() => setMarketingResolved(true));
-    queueMicrotask(() => setConsent(getMarketingConsent()));
+    queueMicrotask(() => {
+      const initial = getMarketingConsent();
+      window.__pragMarketingConsent = initial;
+      setConsent(initial);
+    });
     return subscribeMarketingConsent((value) => {
       setConsent(value);
-      window.__pragMarketingConsent = value;
+      window.__pragMarketingConsent = value; discardRevokedMarketingEvents(value);
     });
   }, []);
 
-  useEffect(() => { window.__pragMarketingConsent = consent; }, [consent]);
+  useEffect(() => {
+    window.__pragMarketingConsent = consent;
+    discardRevokedMarketingEvents(consent);
+  }, [consent]);
 
   useEffect(() => {
     const trackContactClick = (event: MouseEvent) => {
@@ -130,11 +138,15 @@ export default function TrackingLoader({ salesIqEnvironmentCode = '' }: { salesI
     };
     window.dataLayer = window.dataLayer || [];
     window.gtag = window.gtag || ((...args) => window.dataLayer?.push(args as unknown as Record<string, unknown>));
-    if (MARKETING_INTEGRATIONS_ENABLED) window.gtag('consent', 'default', states);
+    if (MARKETING_INTEGRATIONS_ENABLED && !consentDefaultsSet.current) {
+      window.gtag('consent', 'default', states);
+      consentDefaultsSet.current = true;
+    }
     window.dataLayer.push({ event: 'prag_consent_update', ...states });
     window.gtag?.('consent', 'update', states);
+    window.fbq?.('consent', consent.marketing ? 'grant' : 'revoke');
+    if (consent.marketing) window.ttq?.grantConsent?.();
     if (!consent.marketing) {
-      window.fbq?.('consent', 'revoke');
       window.ttq?.revokeConsent?.();
       window.snaptr?.('consent', 'revoke');
     }
@@ -236,9 +248,9 @@ export default function TrackingLoader({ salesIqEnvironmentCode = '' }: { salesI
 
   return (
     <>
-      {gaId && allowAnalytics && <Script id="ga-loader" async src={`https://www.googletagmanager.com/gtag/js?id=${gaId}`} strategy="afterInteractive" onReady={() => { window.dataLayer = window.dataLayer || []; window.gtag = window.gtag || ((...args) => window.dataLayer?.push(args as unknown as Record<string, unknown>)); window.gtag('js', new Date()); window.gtag('config', gaId, { send_page_view: MARKETING_INTEGRATIONS_ENABLED ? migrated ? false : true : true }); }} />}
+      {gaId && allowAnalytics && <Script id="ga-loader" async src={`https://www.googletagmanager.com/gtag/js?id=${gaId}`} strategy="afterInteractive" onReady={() => { window.dataLayer = window.dataLayer || []; window.gtag = window.gtag || ((...args) => window.dataLayer?.push(args as unknown as Record<string, unknown>)); window.gtag('js', new Date()); window.gtag('config', gaId, { send_page_view: MARKETING_INTEGRATIONS_ENABLED ? migrated ? false : true : true }); if (MARKETING_INTEGRATIONS_ENABLED) markMarketingProviderReady('ga4'); }} />}
       {gtmId && (!MARKETING_INTEGRATIONS_ENABLED || consent.analytics || consent.marketing) && (
-        <Script id="gtm-loader" strategy="afterInteractive"
+        <Script id="gtm-loader" strategy="afterInteractive" onReady={() => { if (MARKETING_INTEGRATIONS_ENABLED) markMarketingProviderReady('gtm'); }}
           dangerouslySetInnerHTML={{
             __html: MARKETING_INTEGRATIONS_ENABLED
               ? `(function(w,d,s,l,i){w[l]=w[l]||[];w.gtag=w.gtag||function(){w[l].push(arguments)};w.gtag('consent','default',{analytics_storage:'${consent.analytics ? 'granted' : 'denied'}',ad_storage:'${consent.marketing ? 'granted' : 'denied'}',ad_user_data:'${consent.marketing ? 'granted' : 'denied'}',ad_personalization:'${consent.marketing ? 'granted' : 'denied'}'});w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','${gtmId}');`
@@ -247,34 +259,31 @@ export default function TrackingLoader({ salesIqEnvironmentCode = '' }: { salesI
       )}
 
       {customHeadScripts && (
-        <Script id="custom-head" strategy="afterInteractive"
-          dangerouslySetInnerHTML={{ __html: customHeadScripts }} />
+        <AdminScripts id="custom-head" strategy="afterInteractive" snippet={customHeadScripts} />
       )}
 
       {metaId && allowMarketing && (
-        <Script id="meta-pixel" strategy="afterInteractive"
+        <Script id="meta-pixel" strategy="afterInteractive" onReady={() => { if (MARKETING_INTEGRATIONS_ENABLED) markMarketingProviderReady('meta'); }}
           dangerouslySetInnerHTML={{
             __html: `!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','${metaId}');${migrated ? '' : "fbq('track','PageView');"}`,
           }} />
       )}
 
       {tiktokId && allowMarketing && (
-        <Script id="tiktok-pixel" strategy="afterInteractive"
+        <Script id="tiktok-pixel" strategy="afterInteractive" onReady={() => { if (MARKETING_INTEGRATIONS_ENABLED) markMarketingProviderReady('tiktok'); }}
           dangerouslySetInnerHTML={{
             __html: `!function(w,d,t){w.TiktokAnalyticsObject=t;var ttq=w[t]=w[t]||[];ttq.methods=["page","track","identify","instances","debug","on","off","once","ready","alias","group","enableCookie","disableCookie","holdConsent","revokeConsent","grantConsent"],ttq.setAndDefer=function(t,e){t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}};for(var i=0;i<ttq.methods.length;i++)ttq.setAndDefer(ttq,ttq.methods[i]);ttq.load=function(e,n){var r="https://analytics.tiktok.com/i18n/pixel/events.js",o=n&&n.partner;ttq._i=ttq._i||{},ttq._i[e]=[],ttq._i[e]._u=r,ttq._t=ttq._t||{},ttq._t[e]=+new Date,ttq._o=ttq._o||{},ttq._o[e]=n||{};n=document.createElement("script");n.type="text/javascript",n.async=!0,n.src=r+"?sdkid="+e+"&lib="+t;e=document.getElementsByTagName("script")[0];e.parentNode.insertBefore(n,e)};ttq.load('${tiktokId}');${migrated ? '' : 'ttq.page();'}}(window,document,'ttq');`,
           }} />
       )}
 
-      {snapchatId && allowMarketing && <Script id="snap-pixel" strategy="afterInteractive" dangerouslySetInnerHTML={{ __html: `!function(e,t,n){if(e.snaptr)return;var a=e.snaptr=function(){a.handleRequest?a.handleRequest.apply(a,arguments):a.queue.push(arguments)};a.queue=[];var r=t.createElement('script');r.async=!0;r.src=n;var s=t.getElementsByTagName('script')[0];s.parentNode.insertBefore(r,s)}(window,document,'https://sc-static.net/scevent.min.js');snaptr('init','${snapchatId}');` }} />}
+      {snapchatId && allowMarketing && <Script id="snap-pixel" strategy="afterInteractive" onReady={() => { if (MARKETING_INTEGRATIONS_ENABLED) markMarketingProviderReady('snapchat'); }} dangerouslySetInnerHTML={{ __html: `!function(e,t,n){if(e.snaptr)return;var a=e.snaptr=function(){a.handleRequest?a.handleRequest.apply(a,arguments):a.queue.push(arguments)};a.queue=[];var r=t.createElement('script');r.async=!0;r.src=n;var s=t.getElementsByTagName('script')[0];s.parentNode.insertBefore(r,s)}(window,document,'https://sc-static.net/scevent.min.js');snaptr('init','${snapchatId}');` }} />}
 
       {customBodyScripts && (
-        <Script id="custom-body" strategy="afterInteractive"
-          dangerouslySetInnerHTML={{ __html: customBodyScripts }} />
+        <AdminScripts id="custom-body" strategy="afterInteractive" snippet={customBodyScripts} />
       )}
 
       {customFooterScripts && (
-        <Script id="custom-footer" strategy="afterInteractive"
-          dangerouslySetInnerHTML={{ __html: customFooterScripts }} />
+        <AdminScripts id="custom-footer" strategy="afterInteractive" snippet={customFooterScripts} />
       )}
 
       <Script

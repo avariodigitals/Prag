@@ -1,7 +1,8 @@
 import ProductDetailView from '@/components/ProductDetailView';
 import { getProductBySlug, getProducts, getProductReviews, getTechDocuments, getProductCustomTabs, searchProducts, productUrl, getSiteSettings, filterHiddenProducts, isProductHidden, getStores } from '@/lib/woocommerce';
-import type { Product, Store } from '@/lib/types';
+import type { Product } from '@/lib/types';
 import { notFound, redirect } from 'next/navigation';
+import { shopProductCanonical } from '@/lib/mainSiteCanonical';
 
 interface Props {
   params: Promise<{ category: string; slug: string }>;
@@ -16,17 +17,13 @@ export async function generateMetadata({ params }: Props) {
     || product.description?.replace(/<[^>]+>/g, '').trim().slice(0, 160)
     || `Buy ${product.name} at PRAG. Quality power engineering products with warranty and nationwide delivery.`;
   const imageUrl = product.images?.[0]?.src;
-  // Shop product pages canonicalise to the www SEO/content authority.
-  // Use the product's WooCommerce category slug (matching www's own canonical)
-  // so the shop canonical points to the exact www canonical URL (no chain).
-  // The shop page itself is not redirected and remains fully functional (HTTP 200).
-  const categorySlug = product.categories?.[0]?.slug ?? category;
-  const canonical = `https://www.prag.global/products/${categorySlug}/${product.slug}`;
+  const { canonical, index } = shopProductCanonical(product, category);
 
   return {
     title: `${product.name} – PRAG`,
     description,
     alternates: { canonical },
+    robots: index ? undefined : { index: false, follow: true },
     openGraph: {
       title: product.name,
       description,

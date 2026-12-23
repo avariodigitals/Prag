@@ -1,3 +1,4 @@
+import { deliverWhenMarketingReady, hasReadyMarketingDestination, type DeliveryConsent } from '@/lib/marketingDelivery';
 export type MarketingProviderName = 'gtm' | 'ga4' | 'meta' | 'tiktok' | 'snapchat' | 'googleAds' | 'linkedin' | 'pinterest' | 'x' | 'reddit' | 'microsoftAds' | 'other';
 export type MarketingDelivery = 'direct' | 'gtm' | 'off';
 export type TrackingProviderConfig = { enabled: boolean; delivery: MarketingDelivery; id: string };
@@ -11,11 +12,11 @@ declare global {
     dataLayer?: Array<Record<string, unknown>>;
     gtag?: (...args: unknown[]) => void;
     fbq?: (...args: unknown[]) => void;
-    ttq?: { track?: (name: string, payload?: Record<string, unknown>) => void; page?: () => void; revokeConsent?: () => void };
+    ttq?: { track?: (name: string, payload?: Record<string, unknown>) => void; page?: () => void; revokeConsent?: () => void; grantConsent?: () => void };
     snaptr?: (...args: unknown[]) => void;
     __pragMarketingConfig?: PublicMarketingConfig;
     __pragMarketingConsent?: { analytics: boolean; marketing: boolean };
-    __pragMarketingPendingEvents?: PragEvent[];
+    __pragMarketingPendingEvents?: Array<{ event: PragEvent; consent: DeliveryConsent }>;
     __pragFirstPageLocation?: string;
     __pragSeenPageViews?: Record<string, Record<string, boolean>>;
   }
@@ -33,17 +34,17 @@ const EVENT_MAP: Record<string, { ga: string; meta: string; tiktok: string; snap
 };
 
 export function hasMarketingEventDestination(eventName: string): boolean {
-  if (typeof window === 'undefined' || !EVENT_MAP[eventName]) return false;
-  const config = window.__pragMarketingConfig;
-  if (!config?.migrated) return false;
-  const consent = window.__pragMarketingConsent ?? { analytics: false, marketing: false };
-  const providers = config.providers;
-  const hasGtmDestination = providers.gtm?.enabled && providers.gtm.delivery === 'direct' && Object.entries(providers).some(([key, value]) => key !== 'gtm' && value?.enabled && value.delivery === 'gtm' && consent[key === 'ga4' ? 'analytics' : 'marketing']);
-  const hasDirectDestination = Object.entries(providers).some(([key, value]) => key !== 'gtm' && value?.enabled && value.delivery === 'direct' && consent[key === 'ga4' ? 'analytics' : 'marketing']);
-  return Boolean(hasGtmDestination || hasDirectDestination);
+  return Boolean(EVENT_MAP[eventName]) && hasReadyMarketingDestination();
 }
 
-export function emitMarketingEvent(event: PragEvent) {
+export function flushPendingMarketingEvents() {
+  if (typeof window === 'undefined') return;
+  const pending = window.__pragMarketingPendingEvents ?? [];
+  window.__pragMarketingPendingEvents = [];
+  pending.forEach(item => emitMarketingEvent(item.event, item.consent));
+}
+
+export function emitMarketingEvent(event: PragEvent, capturedConsent?: DeliveryConsent) {
   if (typeof window === 'undefined') return;
   const safeEvent = { ...event };
   delete safeEvent.customer;
@@ -51,14 +52,20 @@ export function emitMarketingEvent(event: PragEvent) {
   delete safeEvent.phone;
   delete safeEvent.address;
   delete safeEvent.form;
+  if (!EVENT_MAP[event.event]) return;
+  const currentConsent = window.__pragMarketingConsent ?? { analytics: false, marketing: false };
+  const consent = {
+    analytics: currentConsent.analytics && (capturedConsent?.analytics ?? true),
+    marketing: currentConsent.marketing && (capturedConsent?.marketing ?? true),
+  };
   const config = window.__pragMarketingConfig;
   if (!config) {
+    if (!consent.analytics && !consent.marketing) return;
     window.__pragMarketingPendingEvents = window.__pragMarketingPendingEvents || [];
-    window.__pragMarketingPendingEvents.push(safeEvent);
+    if (window.__pragMarketingPendingEvents.length < 100) window.__pragMarketingPendingEvents.push({ event: safeEvent, consent });
     return;
   }
   if (!config.migrated) return;
-  const consent = window.__pragMarketingConsent ?? { analytics: false, marketing: false };
   const providers = config.providers;
   const pageKey = typeof safeEvent.page_location === 'string' ? safeEvent.page_location : window.location.pathname;
   const isPageView = event.event === 'page_view';
@@ -77,46 +84,66 @@ export function emitMarketingEvent(event: PragEvent) {
   };
   const mapping = EVENT_MAP[event.event];
   const gtmManagedProvider = Object.entries(providers).some(([key, value]) => key !== 'gtm' && value?.enabled && value.delivery === 'gtm' && consent[key === 'ga4' ? 'analytics' : 'marketing']);
-  if (mapping && providers.gtm?.enabled && providers.gtm.delivery === 'direct' && gtmManagedProvider && shouldPageView('gtm')) {
-    window.dataLayer = window.dataLayer || [];
-    window.dataLayer.push(safeEvent);
+  if (mapping && providers.gtm?.enabled && providers.gtm.delivery === 'direct' && gtmManagedProvider) {
+    deliverWhenMarketingReady('gtm', consent, () => {
+      if (!shouldPageView('gtm')) return;
+      window.dataLayer = window.dataLayer || [];
+      window.dataLayer.push(safeEvent);
+    });
   }
-  if (mapping && allowed('ga4', 'analytics') && shouldPageView('ga4')) {
-    window.dataLayer = window.dataLayer || [];
-    window.gtag = window.gtag || ((...args) => window.dataLayer?.push(args as unknown as Record<string, unknown>));
-    window.gtag('event', mapping.ga, safeEvent);
+  if (mapping && allowed('ga4', 'analytics')) {
+    deliverWhenMarketingReady('ga4', consent, () => {
+      if (!shouldPageView('ga4')) return;
+      window.dataLayer = window.dataLayer || [];
+      window.gtag = window.gtag || ((...args) => window.dataLayer?.push(args as unknown as Record<string, unknown>));
+      window.gtag('event', mapping.ga, { ...safeEvent, send_to: config.providers.ga4.id });
+    });
   }
   const items = Array.isArray(safeEvent.items) ? safeEvent.items as Array<Record<string, unknown>> : [];
-  if (mapping && allowed('meta', 'marketing') && shouldPageView('meta')) {
-    const metaPayload = items.length ? {
-      content_type: 'product',
-      content_ids: items.map((item) => String(item.item_id ?? '')),
-      contents: items.map((item) => ({ id: String(item.item_id ?? ''), quantity: Number(item.quantity) || 1, item_price: Number(item.price) || 0 })),
-      value: safeEvent.value, currency: safeEvent.currency,
-    } : undefined;
-    const eventOptions = event.event === 'purchase' && safeEvent.transaction_id ? { eventID: String(safeEvent.transaction_id) } : undefined;
-    window.fbq?.('track', mapping.meta, metaPayload, eventOptions);
+  if (mapping && allowed('meta', 'marketing')) {
+    deliverWhenMarketingReady('meta', consent, () => {
+      if (!shouldPageView('meta')) return;
+      const metaPayload = items.length ? {
+        content_type: 'product',
+        content_ids: items.map((item) => String(item.item_id ?? '')),
+        contents: items.map((item) => ({ id: String(item.item_id ?? ''), quantity: Number(item.quantity) || 1, item_price: Number(item.price) || 0 })),
+        value: safeEvent.value, currency: safeEvent.currency,
+      } : {
+        content_name: safeEvent.content_name,
+        content_category: safeEvent.content_category,
+        form_id: safeEvent.form_id,
+        lead_type: safeEvent.lead_type,
+      };
+      const eventOptions = event.event === 'purchase' && safeEvent.transaction_id ? { eventID: String(safeEvent.transaction_id) } : undefined;
+      window.fbq?.('track', mapping.meta, metaPayload, eventOptions);
+    });
   }
-  if (mapping && allowed('tiktok', 'marketing') && shouldPageView('tiktok')) {
-    const tiktokPayload = items.length ? {
-      content_type: 'product',
-      contents: items.map((item) => ({ content_id: String(item.item_id ?? ''), content_name: String(item.item_name ?? ''), quantity: Number(item.quantity) || 1, price: Number(item.price) || 0 })),
-      value: safeEvent.value, currency: safeEvent.currency,
-      ...(event.event === 'purchase' && safeEvent.transaction_id ? { event_id: String(safeEvent.transaction_id) } : {}),
-    } : undefined;
-    if (event.event === 'page_view') {
-      if (pageKey !== window.__pragFirstPageLocation) window.ttq?.page?.();
-    }
-    else window.ttq?.track?.(mapping.tiktok, tiktokPayload);
+  if (mapping && allowed('tiktok', 'marketing')) {
+    deliverWhenMarketingReady('tiktok', consent, () => {
+      if (!shouldPageView('tiktok')) return;
+      const tiktokPayload = items.length ? {
+        content_type: 'product',
+        contents: items.map((item) => ({ content_id: String(item.item_id ?? ''), content_name: String(item.item_name ?? ''), quantity: Number(item.quantity) || 1, price: Number(item.price) || 0 })),
+        value: safeEvent.value, currency: safeEvent.currency,
+        ...(event.event === 'purchase' && safeEvent.transaction_id ? { event_id: String(safeEvent.transaction_id) } : {}),
+      } : undefined;
+      if (event.event === 'page_view') {
+        window.ttq?.page?.();
+      }
+      else window.ttq?.track?.(mapping.tiktok, tiktokPayload);
+    });
   }
-  if (mapping && allowed('snapchat', 'marketing') && shouldPageView('snapchat')) {
-    const snapchatPayload = {
-      transaction_id: safeEvent.transaction_id,
-      price: safeEvent.value,
-      currency: safeEvent.currency,
-      item_ids: items.map((item) => String(item.item_id ?? '')),
-      number_items: items.reduce((sum, item) => sum + (Number(item.quantity) || 1), 0),
-    };
-    window.snaptr?.('track', mapping.snapchat, snapchatPayload);
+  if (mapping && allowed('snapchat', 'marketing')) {
+    deliverWhenMarketingReady('snapchat', consent, () => {
+      if (!shouldPageView('snapchat')) return;
+      const snapchatPayload = {
+        transaction_id: safeEvent.transaction_id,
+        price: safeEvent.value,
+        currency: safeEvent.currency,
+        item_ids: items.map((item) => String(item.item_id ?? '')),
+        number_items: items.reduce((sum, item) => sum + (Number(item.quantity) || 1), 0),
+      };
+      window.snaptr?.('track', mapping.snapchat, snapchatPayload);
+    });
   }
 }

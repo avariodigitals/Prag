@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { isConfirmedPaidOrder } from '@/lib/confirmedPurchase';
 
 interface PaystackVerifyResponse {
   status: boolean;
@@ -22,7 +23,8 @@ interface WooOrder {
   total: string;
   currency: string;
   status: string;
-  set_paid: boolean;
+  date_paid?: string | null;
+  date_paid_gmt?: string | null;
   transaction_id: string;
 }
 
@@ -87,7 +89,7 @@ export async function POST(req: NextRequest) {
     if (!Number.isFinite(expectedKobo) || verifyData.data?.amount !== expectedKobo || verifyData.data?.currency !== order.currency) {
       return NextResponse.json({ error: 'Verified payment does not match this order.' }, { status: 409 });
     }
-    if (order.set_paid && ['processing', 'completed'].includes(order.status)) {
+    if (isConfirmedPaidOrder(order)) {
       if (order.transaction_id === reference) return NextResponse.json({ success: true, reference, order_id });
       return NextResponse.json({ error: 'This order is already paid with a different transaction.' }, { status: 409 });
     }
@@ -110,7 +112,7 @@ export async function POST(req: NextRequest) {
     }
 
     const confirmed = await fetchOrder(Number(order_id));
-    if (!confirmed || !confirmed.set_paid || !['processing', 'completed'].includes(confirmed.status) || confirmed.transaction_id !== reference) {
+    if (!confirmed || !isConfirmedPaidOrder(confirmed) || confirmed.transaction_id !== reference) {
       return NextResponse.json({ success: false, pending: true }, { status: 202 });
     }
 

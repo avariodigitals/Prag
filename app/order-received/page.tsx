@@ -1,9 +1,11 @@
 import OrderReceivedModal from '@/components/OrderReceivedModal';
+import { isConfirmedPaidOrder } from '@/lib/confirmedPurchase';
 
 interface WooOrder {
   id: number;
   status: string;
-  set_paid: boolean;
+  date_paid?: string | null;
+  date_paid_gmt?: string | null;
   transaction_id?: string;
   total: string;
   currency: string;
@@ -24,7 +26,7 @@ async function getConfirmedPurchase(orderId: number) {
     const response = await fetch(`${wcBase()}/orders/${orderId}?${wcAuth()}`, { cache: 'no-store' });
     if (!response.ok) return null;
     const order = await response.json() as WooOrder;
-    if (order.id !== orderId || !order.set_paid || !['processing', 'completed'].includes(order.status)) return null;
+    if (order.id !== orderId || !isConfirmedPaidOrder(order)) return null;
     return {
       transactionId: order.transaction_id?.trim() || String(order.id),
       value: Number(order.total) || 0,

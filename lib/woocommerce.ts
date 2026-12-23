@@ -15,6 +15,14 @@ function baseUrl() {
   return url.replace('/wp-json', '/wp-json/wc/v3');
 }
 
+function safeRequestPath(url: string): string {
+  try {
+    return new URL(url).pathname;
+  } catch {
+    return '[invalid-url]';
+  }
+}
+
 async function fetchWithRetry(url: string, init: RequestInit, timeoutMs = FETCH_TIMEOUT_MS, retries = 1): Promise<Response | null> {
   for (let attempt = 0; attempt <= retries; attempt += 1) {
     const controller = new AbortController();
@@ -33,13 +41,13 @@ async function fetchWithRetry(url: string, init: RequestInit, timeoutMs = FETCH_
       clearTimeout(timeout);
       const durationMs = Date.now() - startedAt;
       if (!res.ok || durationMs > 1200) {
-        console.warn(`[perf:b2c-fetch] ${durationMs}ms ${res.ok ? 'ok' : 'error'} ${url}`);
+        console.warn(`[perf:b2c-fetch] ${durationMs}ms ${res.ok ? 'ok' : 'error'} ${safeRequestPath(url)}`);
       }
       if (res.ok || attempt === retries) return res;
     } catch {
       clearTimeout(timeout);
       const durationMs = Date.now() - startedAt;
-      console.warn(`[perf:b2c-fetch] ${durationMs}ms error ${url}`);
+      console.warn(`[perf:b2c-fetch] ${durationMs}ms error ${safeRequestPath(url)}`);
     }
   }
   return null;

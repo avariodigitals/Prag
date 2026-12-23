@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from 'next';
+import localFont from 'next/font/local';
 import Script from 'next/script';
 import { resolveSalesIqWidgetCode } from '@/lib/salesiq';
-import { Onest, Space_Grotesk } from 'next/font/google';
 import { CartProvider } from '@/lib/CartContext';
 import { WishlistProvider } from '@/lib/WishlistContext';
 import TrackingLoader from '@/components/TrackingLoader';
@@ -24,15 +24,17 @@ const organizationJsonLd = {
   logo: 'https://www.prag.global/images/prag-logo.png',
 };
 
-const onest = Onest({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
+const onest = localFont({
+  src: './fonts/onest.woff2',
+  weight: '400 700',
+  style: 'normal',
   variable: '--font-onest',
   display: 'swap',
 });
-const spaceGrotesk = Space_Grotesk({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
+const spaceGrotesk = localFont({
+  src: './fonts/space-grotesk.woff2',
+  weight: '400 700',
+  style: 'normal',
   variable: '--font-space-grotesk',
   display: 'swap',
 });

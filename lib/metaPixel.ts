@@ -12,6 +12,7 @@
 
 import { emitMarketingEvent, MARKETING_INTEGRATIONS_ENABLED } from '@/lib/marketingTracking';
 import { getMarketingConsent } from '@/lib/marketingConsent';
+import { leadTrackingData } from '@/lib/leadTracking';
 
 declare global {
   interface Window {
@@ -31,16 +32,17 @@ declare global {
  */
 export function trackLead(data?: Record<string, unknown>): void {
   if (typeof window === 'undefined') return;
+  const payload = leadTrackingData(data);
   if (MARKETING_INTEGRATIONS_ENABLED && (!window.__pragMarketingConfig || window.__pragMarketingConfig.migrated)) {
-    emitMarketingEvent({ event: 'generate_lead', ...(data ?? {}) });
+    emitMarketingEvent({ event: 'generate_lead', ...payload });
     return;
   }
   if (!MARKETING_INTEGRATIONS_ENABLED) {
-    if (typeof window.fbq === 'function') window.fbq('track', 'Lead', data ?? {});
+    if (typeof window.fbq === 'function') window.fbq('track', 'Lead', payload);
     return;
   }
   if (!getMarketingConsent().marketing || typeof window.fbq !== 'function') return;
-  window.fbq('track', 'Lead', data ?? {});
+  window.fbq('track', 'Lead', payload);
 }
 
 /**

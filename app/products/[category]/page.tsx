@@ -5,6 +5,7 @@ import SlideOutChat from '@/components/SlideOutChat';
 import { getProductBySlug, getProducts, getAllProductsForCategory, getCategoryBySlug, productUrl, getSiteSettings, getCategories, filterHiddenProducts } from '@/lib/woocommerce';
 import type { Product } from '@/lib/types';
 import { notFound, redirect } from 'next/navigation';
+import { shopCategoryCanonical } from '@/lib/mainSiteCanonical';
 
 interface Props {
   params: Promise<{ category: string }>;
@@ -32,11 +33,12 @@ export async function generateMetadata({ params }: Props) {
   // Shop category pages canonicalise to the www SEO/content authority.
   // Query/sort/filter params (sub, page, product_orderby, product_view, etc.)
   // are intentionally excluded so filtered URLs canonicalise to the clean category URL.
-  const canonical = `https://www.prag.global/products/${category}`;
+  const { canonical, index } = shopCategoryCanonical(category);
   return {
     title: `${name} – PRAG`,
     description,
     alternates: { canonical },
+    robots: index ? undefined : { index: false, follow: true },
     openGraph: {
       title: `${name} – PRAG`,
       description,

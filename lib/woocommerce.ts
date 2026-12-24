@@ -823,7 +823,6 @@ export interface SiteSettings {
   // Installation showcase — real photos of PRAG systems installed across
   // Nigeria, shown as a gallery with location labels. Admin uploads real
   // installation photos via Prag-Admin; fallbacks are placeholder images.
-  trust_signal_installations: { image: string; location: string; caption: string }[];
   // Power Calculator Q&A (homepage, above Final CTA) — conversion-focused
   // accordion that answers sizing questions and drives users to the calculator.
   power_calculator_enabled: boolean;
@@ -846,6 +845,8 @@ export interface SiteSettings {
   shipping_custom_delivery_description: string;
 }
 
+// Shown when PRAG's saved settings cannot be loaded. Section switches match PRAG's saved
+// choices, so an outage never brings back a section PRAG has turned off.
 const SETTINGS_FALLBACK: SiteSettings = {
   contact_phone: '+2348032170129',
   contact_email: 'sales@prag.global',
@@ -900,25 +901,25 @@ const SETTINGS_FALLBACK: SiteSettings = {
   brand_banner_link: '/power-calculator',
   brand_banner_whatsapp_text: 'Ask PRAG on WhatsApp',
   brand_banner_image: '',
-  brand_banner_enabled: true,
+  brand_banner_enabled: false,
   brand_banner_mode: 'text',
   brand_banners: [],
   slideout_chat_enabled: true,
   slideout_chat_title: 'Not sure what to pick?',
   slideout_chat_subtitle: 'Chat with us',
   slideout_chat_message: 'Hi PRAG team, I was browsing your product pages and need help choosing the right product. Can you assist?',
-  checkout_faq_enabled: true,
-  shop_by_need_enabled: true,
+  checkout_faq_enabled: false,
+  shop_by_need_enabled: false,
   flash_sales_enabled: true,
   best_sellers_enabled: true,
-  featured_section_enabled: true,
+  featured_section_enabled: false,
   best_sellers_kicker: 'Best Sellers',
   best_sellers_title: 'Most Popular Right Now',
   best_sellers_view_all_text: 'View all products',
   best_sellers_view_all_link: '/products',
-  product_assurance_enabled: true,
-  product_stats_enabled: true,
-  product_showrooms_enabled: true,
+  product_assurance_enabled: false,
+  product_stats_enabled: false,
+  product_showrooms_enabled: false,
   final_cta_title: 'Ready for More Reliable Power?',
   final_cta_subtitle: 'Shop PRAG power solutions for your home today.',
   final_cta_shop_text: 'Shop Now',
@@ -934,22 +935,18 @@ const SETTINGS_FALLBACK: SiteSettings = {
     { question: 'How do I know what battery I need?', answer: 'Battery sizing depends on your inverter size, how long you want backup power, and your daily energy usage. A 12V system works for small setups, while 48V is better for larger loads. Lithium batteries last longer and charge faster than lead-acid. Use our Power Calculator or talk to our team to match the right battery capacity (Ah) to your inverter and runtime needs.' },
     { question: 'How long will my battery last?', answer: 'Battery runtime depends on capacity (kWh), the load you are running, and battery chemistry. A 2.4kWh lithium battery powering a 300W load gives roughly 6–7 hours of backup. Lithium batteries typically last 5–10 years with proper use, while lead-acid batteries last 2–4 years. Our team can help you estimate runtime for your specific setup.' },
     { question: 'Do PRAG products come with warranty?', answer: 'Yes. All PRAG products come with a manufacturer\'s warranty — typically 5 years for inverters and stabilizers, and up to 10 years for lithium batteries. Warranty covers manufacturing defects and component failures under normal use. Your warranty is activated automatically at purchase.' },
-    { question: 'Do you deliver nationwide?', answer: 'Yes, we deliver to all 36 states in Nigeria. Orders within Lagos arrive within 1–2 business days, while other states typically take 2–5 business days. Shipping is free on orders over ₦500,000. You will receive tracking details once your order is dispatched.' },
+    { question: 'Do you deliver nationwide?', answer: 'Yes, we deliver to all 36 states in Nigeria. Orders within Lagos arrive within 1–2 business days, while other states typically take 2–5 business days. You will receive tracking details once your order is dispatched.' },
     { question: 'Can I get help choosing the right product?', answer: 'Absolutely. You can use our Power Calculator for an instant recommendation, chat with us on WhatsApp, call our support line, or visit any PRAG store. Our team will guide you to the right inverter, battery, or solar setup based on your budget and power needs.' },
     { question: 'Can PRAG help with installation?', answer: 'Yes. PRAG offers professional installation through our certified engineers and authorized partner network across Nigeria. We handle everything from residential inverter setups to full solar installations. Schedule an installation by contacting us or visiting a PRAG store after your purchase.' },
   ],
-  checkout_faq_banner_enabled: true,
+  checkout_faq_banner_enabled: false,
   checkout_faq_banner_image: 'https://central.prag.global/wp-content/uploads/2026/04/eebd514c0d3e75e4f32cb8fd691c7b3613fd99d5.png',
   checkout_faq_banner_link: '/products/inverters',
-  testimonial_enabled: true,
+  testimonial_enabled: false,
   testimonial_title: 'Trusted in Homes Across Nigeria',
   testimonial_subtitle: 'Real reviews from real PRAG customers who took control of their power.',
-  testimonial_items: [
-    { rating: 5, quote: 'I bought a 3.5kVA inverter and two lithium batteries for my flat. From the day it was installed, I have not had a single dark night. The team came, sized everything properly, and installed it clean. Worth every naira.', name: 'Chidi', location: 'Lekki, Lagos', product: '3.5kVA Inverter + Lithium Battery', image: '' },
-    { rating: 5, quote: 'The stabilizer saved my fridge and TV during the voltage spikes in our area. It has been running silently for eight months now — no issues at all. PRAG makes solid products.', name: 'Aisha', location: 'Kano', product: '5kVA Voltage Stabilizer', image: '' },
-    { rating: 5, quote: 'I was tired of spending on fuel. PRAG set up a solar system for my home and I barely touch my generator now. Installation was professional and the support team answered every question.', name: 'Emeka', location: 'Port Harcourt', product: 'Solar System Installation', image: '' },
-  ],
-  home_need_enabled: true,
+  testimonial_items: [],
+  home_need_enabled: false,
   home_need_title: 'Power Your Home Your Way',
   home_need_subtitle: 'Whatever your setup, PRAG has a reliable power solution sized for how you actually live.',
   home_need_items: [
@@ -973,12 +970,7 @@ const SETTINGS_FALLBACK: SiteSettings = {
     { label: 'Expert Support' },
     { label: 'Secure Checkout' },
   ],
-  trust_signal_installations: [
-    { image: 'https://images.unsplash.com/photo-1509391366360-2e959784a276?w=800&q=80', location: 'Lagos', caption: '5KVA solar hybrid — Lekki home' },
-    { image: 'https://images.unsplash.com/photo-1546074177-9dda8f5d6e3f?w=800&q=80', location: 'Abuja', caption: '10KVA inverter system — Maitama office' },
-    { image: 'https://images.unsplash.com/photo-1466611653911-95081537e5b7?w=800&q=80', location: 'Port Harcourt', caption: '30KVA stabilizer — industrial site' },
-  ],
-  power_calculator_enabled: true,
+  power_calculator_enabled: false,
   power_calculator_kicker: 'POWER CALCULATOR',
   power_calculator_title: 'Not sure what size you need? Let\u2019s work it out.',
   power_calculator_subtitle: 'Answer a few quick questions about what you want to power and we\u2019ll recommend the right inverter, battery, and solar setup in seconds \u2014 no guesswork.',
@@ -1047,11 +1039,11 @@ export const getSiteSettings = unstable_cache(
         categories: Array.isArray(data.categories) ? data.categories : SETTINGS_FALLBACK.categories,
         checkout_faq_items: Array.isArray(data.checkout_faq_items) ? data.checkout_faq_items : SETTINGS_FALLBACK.checkout_faq_items,
         power_calculator_items: Array.isArray(data.power_calculator_items) ? data.power_calculator_items : SETTINGS_FALLBACK.power_calculator_items,
-        testimonial_items: Array.isArray(data.testimonial_items) ? data.testimonial_items : SETTINGS_FALLBACK.testimonial_items,
+        // A disabled section must not leave its reviews in the page source.
+        testimonial_items: data.testimonial_enabled && Array.isArray(data.testimonial_items) ? data.testimonial_items : [],
         home_need_items: Array.isArray(data.home_need_items) ? data.home_need_items : SETTINGS_FALLBACK.home_need_items,
         trust_signal_stats: Array.isArray(data.trust_signal_stats) ? data.trust_signal_stats : SETTINGS_FALLBACK.trust_signal_stats,
         trust_signal_badges: Array.isArray(data.trust_signal_badges) ? data.trust_signal_badges : SETTINGS_FALLBACK.trust_signal_badges,
-        trust_signal_installations: Array.isArray(data.trust_signal_installations) ? data.trust_signal_installations : SETTINGS_FALLBACK.trust_signal_installations,
         footer_columns: Array.isArray(data.footer_columns) ? data.footer_columns : SETTINGS_FALLBACK.footer_columns,
         header_menu: Array.isArray(data.header_menu) ? data.header_menu : SETTINGS_FALLBACK.header_menu,
         hidden_categories: Array.isArray(data.hidden_categories) ? data.hidden_categories : [],

@@ -93,3 +93,9 @@ test('campaign parameters are kept and all other query values dropped', () => {
 test('layout has no hard-coded or legacy tracking loader', () => {
   assert.doesNotMatch(read('../app/layout.tsx'), /googletagmanager|fbevents|G-[A-Z0-9]{10}|GTM-/);
 });
+
+test('the unverified Meta gateway is switched off before the pixel starts, and not allowed by the CSP', () => {
+  const loader = readFileSync(new URL('../components/TrackingLoader.tsx', import.meta.url), 'utf8');
+  assert.match(loader, /fbq\('skipOpenbridge','\$\{metaId\}'\);fbq\('init'/);
+  assert.doesNotMatch(readFileSync(new URL('../next.config.ts', import.meta.url), 'utf8'), /https:\/\/[^ ]*(run\.app|conversionsapigateway)/);
+});

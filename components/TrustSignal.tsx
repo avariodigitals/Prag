@@ -17,7 +17,7 @@ const PRODUCT_IMAGES = [
   },
 ];
 
-// Background image — solar technician working on a panel.
+// Decorative stock photo, not a PRAG installation, so it has no alt text.
 const LANDSCAPE_BG =
   'https://images.unsplash.com/photo-1508514177221-188b1cf16e9d?w=1600&q=80';
 
@@ -36,7 +36,7 @@ export default function TrustSignal({ settings }: { settings?: SiteSettings }) {
           <div className="absolute inset-0">
             <Image
               src={LANDSCAPE_BG}
-              alt="PRAG solar installation"
+              alt=""
               fill
               className="object-cover"
               sizes="(max-width: 1280px) 100vw, 1280px"

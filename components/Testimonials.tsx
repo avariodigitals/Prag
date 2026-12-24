@@ -10,12 +10,6 @@ interface TestimonialItem {
   image: string;
 }
 
-const FALLBACK_ITEMS: TestimonialItem[] = [
-  { rating: 5, quote: 'I bought a 3.5kVA inverter and two lithium batteries for my flat. From the day it was installed, I have not had a single dark night. The team came, sized everything properly, and installed it clean. Worth every naira.', name: 'Chidi', location: 'Lekki, Lagos', product: '3.5kVA Inverter + Lithium Battery', image: '' },
-  { rating: 5, quote: 'The stabilizer saved my fridge and TV during the voltage spikes in our area. It has been running silently for eight months now — no issues at all. PRAG makes solid products.', name: 'Aisha', location: 'Kano', product: '5kVA Voltage Stabilizer', image: '' },
-  { rating: 5, quote: 'I was tired of spending on fuel. PRAG set up a solar system for my home and I barely touch my generator now. Installation was professional and the support team answered every question.', name: 'Emeka', location: 'Port Harcourt', product: 'Solar System Installation', image: '' },
-];
-
 function Stars({ rating }: { rating: number }) {
   const clamped = Math.max(0, Math.min(5, Math.round(rating)));
   return (
@@ -48,12 +42,13 @@ function initials(name: string): string {
 }
 
 export default function Testimonials({ settings }: { settings?: SiteSettings }) {
-  const enabled = settings?.testimonial_enabled ?? true;
+  const enabled = settings?.testimonial_enabled ?? false;
   if (!enabled) return null;
 
   const title = settings?.testimonial_title || 'Trusted in Homes Across Nigeria';
   const subtitle = settings?.testimonial_subtitle || 'Real reviews from real PRAG customers who took control of their power.';
-  const items = settings?.testimonial_items && settings.testimonial_items.length > 0 ? settings.testimonial_items : FALLBACK_ITEMS;
+  // Only reviews entered by PRAG are shown: never add sample reviews in code.
+  const items: TestimonialItem[] = settings?.testimonial_items ?? [];
   const reviews = items.slice(0, 3);
 
   if (reviews.length === 0) return null;

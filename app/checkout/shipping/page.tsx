@@ -2,7 +2,7 @@ import ShippingView from '@/components/ShippingView';
 
 export const dynamic = 'force-dynamic';
 export const metadata = {
-  title: 'Shipping – Checkout – PRAG',
+  title: 'Shipping – Checkout',
   robots: { index: false, follow: true },
 };
 

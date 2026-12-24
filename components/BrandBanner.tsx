@@ -102,7 +102,7 @@ export default function BrandBanner({ settings }: { settings?: SiteSettings }) {
               href={whatsappLink}
               target="_blank"
               rel="noopener noreferrer"
-              className="w-full sm:w-auto inline-flex justify-center items-center gap-2.5 px-6 py-3 sm:px-7 sm:py-3.5 bg-[#25D366] rounded-full hover:bg-[#1ebe5d] transition-all hover:scale-[1.03]"
+              className="w-full sm:w-auto inline-flex justify-center items-center gap-2.5 px-6 py-3 sm:px-7 sm:py-3.5 bg-emerald-700 rounded-full hover:bg-emerald-800 transition-all hover:scale-[1.03]"
             >
               {WHATSAPP_ICON}
               <span className="text-white text-sm sm:text-base md:text-lg font-semibold font-['Montserrat'] whitespace-nowrap">

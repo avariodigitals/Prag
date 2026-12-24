@@ -5,7 +5,7 @@ import { getB2CPublicContent, findB2CPage, findVisibleSectionsByType } from '@/l
 
 export const metadata: Metadata = {
   title: 'Product Warranty',
-  alternates: { canonical: 'https://shop.prag.global/warranty' },
+  alternates: { canonical: 'https://www.prag.global/warranty' },
 };
 
 const CATEGORIES = [

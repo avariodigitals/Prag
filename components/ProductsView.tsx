@@ -141,12 +141,12 @@ export default function ProductsView({ allProducts, productsByCategory, categori
       {/* Grid — same layout as search results */}
       {products.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-20 gap-4">
-          <p className="text-gray-400 text-lg font-['Montserrat']">No products found.</p>
+          <p className="text-gray-500 text-lg font-['Montserrat']">No products found.</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-5 gap-y-9 md:gap-x-6 md:gap-y-11">
-          {products.map((product) => (
-            <ProductCard key={product.id} product={product} />
+          {products.map((product, index) => (
+            <ProductCard priority={index === 0} key={product.id} product={product} />
           ))}
         </div>
       )}

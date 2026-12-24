@@ -5,6 +5,7 @@ import { getPostBySlug, getPostCategories, getPosts } from '@/lib/woocommerce';
 import type { WPPost, WPCategory } from '@/lib/woocommerce';
 import { ArrowLeft } from 'lucide-react';
 import ShareButtons from '@/components/ShareButtons';
+import { htmlToPlainText } from '@/lib/plainText';
 
 interface Props {
   params: Promise<{ slug: string }>;
@@ -18,22 +19,23 @@ function sanitize(html: string) {
   return html
     .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
     .replace(/\son\w+\s*=\s*(["'])[^"']*\1/gi, '')
-    .replace(/javascript:/gi, '');
+    .replace(/javascript:/gi, '')
+    .replace(/<(\/?)h1\b/gi, '<$1h2');
 }
 
 export async function generateMetadata({ params }: Props) {
   const { slug } = await params;
   const post = await getPostBySlug(slug);
-  if (!post) return { title: 'Article – PRAG' };
+  if (!post) return { title: 'Article' };
 
-  const title = post.title.rendered.replace(/<[^>]+>/g, '');
-  const description = post.excerpt.rendered.replace(/<[^>]+>/g, '').trim().slice(0, 160);
+  const title = htmlToPlainText(post.title.rendered);
+  const description = htmlToPlainText(post.excerpt.rendered).slice(0, 160);
   const imageUrl = post._embedded?.['wp:featuredmedia']?.[0]?.source_url;
-  const shopBase = process.env.NEXT_PUBLIC_SHOP_URL ?? 'https://shop.prag.global';
-  const canonical = `${shopBase}/knowledge-center/${post.slug}`;
+  // The same WordPress articles are published on the main site, which is the original.
+  const canonical = `https://www.prag.global/knowledge-center/${post.slug}`;
 
   return {
-    title: `${title} – PRAG`,
+    title: `${title}`,
     description,
     alternates: { canonical },
     openGraph: {
@@ -78,7 +80,7 @@ export default async function KnowledgeCenterPost({ params }: Props) {
         </Link>
         <div className="flex items-center gap-3 flex-wrap">
           <span className="px-2 py-1 bg-sky-700 rounded-3xl text-white text-xs font-medium font-['Montserrat']">{catName}</span>
-          <span className="text-zinc-400 text-base md:text-lg font-['Montserrat']">{date}</span>
+          <span className="text-zinc-500 text-base md:text-lg font-['Montserrat']">{date}</span>
         </div>
         <h1 className="text-zinc-900 text-2xl md:text-3xl font-bold font-['Montserrat'] leading-tight"
           dangerouslySetInnerHTML={{ __html: sanitize(post.title.rendered) }} />
@@ -88,7 +90,7 @@ export default async function KnowledgeCenterPost({ params }: Props) {
       <div className="w-full px-4 md:px-20 py-8 flex flex-col gap-8 max-w-[1280px] mx-auto">
         {img && (
           <div className="relative w-full h-56 md:h-[420px] rounded-2xl overflow-hidden">
-            <Image src={img} alt={post.title.rendered.replace(/<[^>]+>/g, '')} fill sizes="(max-width: 768px) 100vw, 1280px" className="object-cover" priority />
+            <Image src={img} alt={htmlToPlainText(post.title.rendered)} fill sizes="(max-width: 768px) 100vw, 1280px" className="object-cover" priority />
           </div>
         )}
 
@@ -96,7 +98,7 @@ export default async function KnowledgeCenterPost({ params }: Props) {
           className="w-full max-w-none text-zinc-700 text-base md:text-lg font-['Montserrat'] leading-relaxed wp-content"
           dangerouslySetInnerHTML={{ __html: sanitize(post.content.rendered) }}
         />
-        <ShareButtons title={post.title.rendered.replace(/<[^>]+>/g, '')} />
+        <ShareButtons title={htmlToPlainText(post.title.rendered)} />
       </div>
 
       {/* Related posts */}
@@ -110,7 +112,7 @@ export default async function KnowledgeCenterPost({ params }: Props) {
                 <Link key={p.id} href={`/knowledge-center/${p.slug}`} className="flex flex-col gap-3 group">
                   {rImg && (
                     <div className="relative h-40 rounded-xl overflow-hidden">
-                      <Image src={rImg} alt={p.title.rendered} fill sizes="400px" className="object-cover group-hover:scale-105 transition-transform duration-300" />
+                      <Image src={rImg} alt={htmlToPlainText(p.title.rendered)} fill sizes="400px" className="object-cover group-hover:scale-105 transition-transform duration-300" />
                     </div>
                   )}
                   <h3 className="text-zinc-900 text-base font-medium font-['Montserrat'] line-clamp-2 group-hover:text-sky-700 transition-colors"

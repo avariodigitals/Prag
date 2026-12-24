@@ -208,12 +208,12 @@ function CategoryProductsGridContent({
         </div>
       ) : products.length === 0 ? (
         <div className="flex justify-center py-20">
-          <p className="text-gray-400 text-base md:text-lg font-['Montserrat']">No products found.</p>
+          <p className="text-gray-500 text-base md:text-lg font-['Montserrat']">No products found.</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-5 gap-y-9 md:gap-x-6 md:gap-y-11">
-          {products.map((product) => (
-            <ProductCard key={product.id} product={product} priceColor={LISTING_PRICE_COLOR} />
+          {products.map((product, index) => (
+            <ProductCard priority={index === 0} key={product.id} product={product} priceColor={LISTING_PRICE_COLOR} />
           ))}
         </div>
       )}

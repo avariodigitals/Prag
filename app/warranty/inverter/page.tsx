@@ -5,7 +5,7 @@ import { getB2CPublicContent, findB2CPage, findVisibleSectionsByType, getAdminCo
 
 export const metadata: Metadata = {
   title: 'Inverter Warranty',
-  alternates: { canonical: 'https://shop.prag.global/warranty/inverter' },
+  alternates: { canonical: 'https://www.prag.global/warranty/inverter' },
 };
 
 const FALLBACK_SECTIONS = [
@@ -170,11 +170,11 @@ const FALLBACK_SECTIONS = [
         <Link href="/warranty/stabilizer" className="text-sky-700 hover:underline">
           Stabilizer Warranty
         </Link>
-        <span className="text-zinc-400">|</span>
+        <span className="text-zinc-500">|</span>
         <Link href="/warranty/solar" className="text-sky-700 hover:underline">
           Solar Warranty
         </Link>
-        <span className="text-zinc-400">|</span>
+        <span className="text-zinc-500">|</span>
         <Link href="/warranty/battery" className="text-sky-700 hover:underline">
           Battery Warranty
         </Link>

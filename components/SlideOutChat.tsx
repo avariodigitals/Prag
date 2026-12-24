@@ -52,7 +52,7 @@ export default function SlideOutChat({ settings, whatsappNumber }: Props) {
           href={waLink}
           target="_blank"
           rel="noopener noreferrer"
-          className="flex items-center gap-3 bg-[#25D366] hover:bg-[#1ebe5d] transition-colors pl-4 pr-5 py-4 rounded-l-2xl shadow-lg shadow-black/10 cursor-pointer group"
+          className="flex items-center gap-3 bg-emerald-700 hover:bg-emerald-800 transition-colors pl-4 pr-5 py-4 rounded-l-2xl shadow-lg shadow-black/10 cursor-pointer group"
         >
           <div className="w-9 h-9 bg-white/20 rounded-full flex items-center justify-center shrink-0">
             <MessageCircle className="w-5 h-5 text-white" />
@@ -68,7 +68,7 @@ export default function SlideOutChat({ settings, whatsappNumber }: Props) {
         </a>
         <button
           onClick={() => setDismissed(true)}
-          className="bg-[#25D366] hover:bg-[#1ebe5d] transition-colors w-7 flex items-center justify-center rounded-l-none border-l border-white/20"
+          className="bg-emerald-700 hover:bg-emerald-800 transition-colors w-7 flex items-center justify-center rounded-l-none border-l border-white/20"
           aria-label="Dismiss"
         >
           <X className="w-3.5 h-3.5 text-white/80" />

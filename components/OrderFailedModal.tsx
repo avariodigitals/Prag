@@ -3,12 +3,9 @@ import { XCircle } from 'lucide-react';
 
 interface Props {
   orderId: string;
-  retryQuery: string;
 }
 
-export default function OrderFailedModal({ orderId, retryQuery }: Props) {
-  const retryHref = retryQuery ? `/checkout/payment?${retryQuery}` : '/checkout/payment';
-
+export default function OrderFailedModal({ orderId }: Props) {
   return (
     <div className="relative z-20 w-full max-w-[762px] pb-4 md:pb-6 bg-white rounded-2xl md:rounded-3xl shadow-lg outline outline-1 outline-zinc-100 flex flex-col items-center gap-4 md:gap-5 overflow-hidden">
       <div className="w-full h-14 md:h-20 px-4 md:px-6 py-4 md:py-6 bg-white border-b border-stone-50" />
@@ -19,9 +16,9 @@ export default function OrderFailedModal({ orderId, retryQuery }: Props) {
             <div className="p-2.5 bg-rose-600/10 rounded-full">
               <XCircle className="w-14 h-14 text-rose-600" />
             </div>
-            <h2 className="text-neutral-950 text-xl md:text-2xl font-medium font-['Montserrat'] leading-7 text-center">
+            <h1 className="text-neutral-950 text-xl md:text-2xl font-medium font-['Montserrat'] leading-7 text-center">
               Payment Failed
-            </h2>
+            </h1>
             <p className="text-zinc-500 text-base md:text-lg font-normal font-['Montserrat'] leading-5 text-center">
               Your payment was not completed.
             </p>
@@ -46,7 +43,7 @@ export default function OrderFailedModal({ orderId, retryQuery }: Props) {
 
           <div className="w-full flex flex-col sm:flex-row gap-3">
             <Link
-              href={retryHref}
+              href="/checkout/payment"
               className="flex-1 h-12 md:h-16 px-6 py-3 md:py-4 bg-sky-700 rounded-[30px] flex justify-center items-center hover:bg-sky-800 transition-colors"
             >
               <span className="text-white text-base md:text-lg font-medium font-['Montserrat'] leading-7">

@@ -3,6 +3,7 @@
 import { ArrowLeft, ChevronRight, Headphones, MessagesSquare, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { emitMarketingEvent } from '@/lib/marketingTracking';
+import { loadSalesIq } from '@/lib/salesiqLoader';
 
 type Panel = 'options' | 'whatsapp';
 
@@ -64,6 +65,9 @@ export default function UnifiedChatLauncher({ whatsappEnabled, whatsappNumber, w
 
   function openLiveChat() {
     closeMenu();
+    // Zoho loads on demand for visitors who have not accepted analytics cookies.
+    loadSalesIq();
+    emitMarketingEvent({ event: 'live_chat_open', link_type: 'live_chat' });
     let attempts = 0;
     const tryOpen = () => {
       const salesiq = (window as unknown as {
@@ -101,7 +105,7 @@ export default function UnifiedChatLauncher({ whatsappEnabled, whatsappNumber, w
       if (tryOpen()) {
         setZohoOpen(true);
         window.clearInterval(timer);
-      } else if (attempts >= 12) {
+      } else if (attempts >= 60) {
         window.clearInterval(timer);
       }
     }, 250);
@@ -145,18 +149,18 @@ export default function UnifiedChatLauncher({ whatsappEnabled, whatsappNumber, w
                 <button type="button" onClick={() => setPanel('whatsapp')} className="flex w-full items-center gap-3 rounded-xl bg-emerald-50 px-3 py-3 text-left transition-colors hover:bg-emerald-100">
                   <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#25D366] text-white"><WhatsAppIcon /></span>
                   <span className="min-w-0 flex-1"><span className="block text-sm font-semibold text-zinc-900">WhatsApp</span><span className="mt-0.5 block text-xs text-zinc-600">{whatsappText || 'Message our team on WhatsApp'}</span></span>
-                  <ChevronRight className="h-4 w-4 shrink-0 text-zinc-400" aria-hidden="true" />
+                  <ChevronRight className="h-4 w-4 shrink-0 text-zinc-500" aria-hidden="true" />
                 </button>
               )}
               <button type="button" onClick={openLiveChat} className={`${canUseWhatsApp ? 'mt-2 ' : ''}flex w-full items-center gap-3 rounded-xl bg-blue-50 px-3 py-3 text-left transition-colors hover:bg-blue-100`}>
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-600 text-white"><Headphones className="h-5 w-5" aria-hidden="true" /></span>
                 <span className="min-w-0 flex-1"><span className="block text-sm font-semibold text-zinc-900">Live chat</span><span className="mt-0.5 block text-xs text-zinc-600">Chat with us on our website</span></span>
-                <ChevronRight className="h-4 w-4 shrink-0 text-zinc-400" aria-hidden="true" />
+                <ChevronRight className="h-4 w-4 shrink-0 text-zinc-500" aria-hidden="true" />
               </button>
             </div>
           ) : (
             <div>
-              <div className="flex items-start gap-3 bg-gradient-to-br from-[#25D366] to-[#12B76A] px-4 py-3 text-white">
+              <div className="flex items-start gap-3 bg-gradient-to-br from-emerald-700 to-emerald-800 px-4 py-3 text-white">
                 <button type="button" onClick={() => setPanel('options')} className="mt-0.5 rounded-full p-1 hover:bg-white/10" aria-label="Back to chat options"><ArrowLeft className="h-4 w-4" aria-hidden="true" /></button>
                 <div className="min-w-0 flex-1"><p className="truncate text-base font-semibold">{whatsappText || 'Chat with us on WhatsApp'}</p><p className="mt-0.5 text-xs text-white/85">We typically reply within a few minutes.</p></div>
                 <button type="button" onClick={closeMenu} className="rounded-full p-1 hover:bg-white/10" aria-label="Close chat options"><X className="h-4 w-4" aria-hidden="true" /></button>
@@ -168,7 +172,7 @@ export default function UnifiedChatLauncher({ whatsappEnabled, whatsappNumber, w
                     <button key={option.label} type="button" onClick={() => openWhatsApp(option.number, option.message)} className="flex items-center gap-3 rounded-xl border border-zinc-200/80 bg-white px-3 py-2.5 text-left transition-colors hover:border-emerald-200 hover:bg-emerald-50/60">
                       <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-700"><WhatsAppIcon className="h-4 w-4" /></span>
                       <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold text-zinc-900">{option.label}</span><span className="mt-0.5 block truncate text-xs text-zinc-600">{option.subtitle}</span></span>
-                      <ChevronRight className="h-4 w-4 shrink-0 text-zinc-400" aria-hidden="true" />
+                      <ChevronRight className="h-4 w-4 shrink-0 text-zinc-500" aria-hidden="true" />
                     </button>
                   ))}
                 </div>

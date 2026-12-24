@@ -29,7 +29,7 @@ export default function MobileMenu({ open, onClose, settings }: { open: boolean;
         <div className="p-4 flex flex-col gap-6">
           {/* Logo + Close */}
           <div className="flex items-center justify-between">
-            <Link href="/" onClick={onClose}>
+            <Link href="/" prefetch={false} onClick={onClose}>
               <Image src="/Prag Logo.png" alt="PRAG" width={100} height={30} className="h-8 w-auto" />
             </Link>
             <button onClick={onClose} className="p-1" aria-label="Close menu">

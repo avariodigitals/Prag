@@ -2,34 +2,35 @@
 
 import Link from 'next/link';
 import { CheckCircle } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { useEffect, useRef, useState } from 'react';
+import { clearCheckoutParams, useCheckoutQuery } from '@/lib/checkoutSession';
 import { emitMarketingEvent, hasMarketingEventDestination } from '@/lib/marketingTracking';
 import { getMarketingConsent, subscribeMarketingConsent } from '@/lib/marketingConsent';
 
 interface Props {
   orderId: string;
   orderDate: string;
-  firstName?: string;
-  lastName?: string;
-  email?: string;
-  phone?: string;
   purchase?: { transactionId: string; value: number; currency: string; items: Array<{ item_id: string; item_name: string; quantity: number; price: number }> } | null;
+  /** Paid by card but not yet confirmed: check again shortly so the sale is recorded. */
+  awaitingPayment?: boolean;
 }
 
 function buildPassword() {
-  const random = Math.random().toString(36).slice(2, 10);
+  const random = Array.from(window.crypto.getRandomValues(new Uint8Array(12)), (byte) => byte.toString(36).padStart(2, '0')).join('');
   return `Prag#${random}A1`;
 }
 
 export default function OrderReceivedModal({
   orderId,
   orderDate,
-  firstName = '',
-  lastName = '',
-  email = '',
-  phone = '',
   purchase = null,
+  awaitingPayment = false,
 }: Props) {
+  const router = useRouter();
+  const refreshes = useRef(0);
+  const customer = new URLSearchParams(useCheckoutQuery() ?? '');
+  const email = (customer.get('email') ?? '').trim();
   const [creating, setCreating] = useState(false);
   const [created, setCreated] = useState(false);
   const [accountError, setAccountError] = useState('');
@@ -55,6 +56,22 @@ export default function OrderReceivedModal({
     return () => { window.clearInterval(interval); unsubscribe(); };
   }, [purchase]);
 
+  useEffect(() => {
+    if (!awaitingPayment) return;
+    const timer = window.setInterval(() => {
+      refreshes.current += 1;
+      if (refreshes.current >= 12) window.clearInterval(timer);
+      router.refresh();
+    }, 5000);
+    return () => window.clearInterval(timer);
+  }, [awaitingPayment, router]);
+
+  // Customer details stay only while this page can still use them.
+  useEffect(() => {
+    window.addEventListener('pagehide', clearCheckoutParams);
+    return () => window.removeEventListener('pagehide', clearCheckoutParams);
+  }, []);
+
   async function createAccount() {
     if (!email) {
       setAccountError('Missing order email. Please use the Register page instead.');
@@ -66,10 +83,10 @@ export default function OrderReceivedModal({
 
     try {
       const payload = {
-        first_name: firstName || 'Valued',
-        last_name: lastName || 'Customer',
+        first_name: customer.get('firstName') || 'Valued',
+        last_name: customer.get('lastName') || 'Customer',
         email,
-        phone,
+        phone: customer.get('phone') ?? '',
         password: buildPassword(),
       };
 
@@ -106,9 +123,9 @@ export default function OrderReceivedModal({
             <div className="p-2.5 bg-sky-700/10 rounded-full">
               <CheckCircle className="w-14 h-14 text-sky-700" />
             </div>
-            <h2 className="text-neutral-950 text-xl md:text-2xl font-medium font-['Montserrat'] leading-7 text-center">
+            <h1 className="text-neutral-950 text-xl md:text-2xl font-medium font-['Montserrat'] leading-7 text-center">
               Order Received
-            </h2>
+            </h1>
             <p className="text-zinc-500 text-base md:text-lg font-normal font-['Montserrat'] leading-5 text-center">
               Thank you for your order!
             </p>

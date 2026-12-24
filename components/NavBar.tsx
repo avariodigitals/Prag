@@ -31,11 +31,11 @@ export default function NavBar({ settings }: { settings?: SiteSettings }) {
         <div className="flex items-center gap-3 xl:gap-5 min-w-0 flex-wrap">
           <div className="flex items-center gap-2 min-w-0">
             <ShieldCheck className="w-5 h-5 text-white shrink-0" />
-            <span className="text-white/80 text-sm xl:text-base font-normal font-['Onest'] whitespace-nowrap">Secure Payment</span>
+            <span className="text-white text-sm xl:text-base font-normal font-['Onest'] whitespace-nowrap">Secure Payment</span>
           </div>
           <div className="flex items-center gap-2 min-w-0">
             <Truck className="w-5 h-5 text-white shrink-0" />
-            <span className="text-white/80 text-sm xl:text-base font-normal font-['Onest'] whitespace-nowrap">Nationwide Delivery</span>
+            <span className="text-white text-sm xl:text-base font-normal font-['Onest'] whitespace-nowrap">Nationwide Delivery</span>
           </div>
         </div>
       </div>

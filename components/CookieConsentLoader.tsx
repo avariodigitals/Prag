@@ -3,7 +3,9 @@
 import { useEffect } from 'react';
 import { getMarketingConsent, setMarketingConsent } from '@/lib/marketingConsent';
 
-const CONSENT_SCRIPT_SRC = 'https://www.termsfeed.com/public/cookie-consent/4.2.0/cookie-consent.js';
+// The banner itself, not the vendor's cookie-consent.js wrapper: that also sends a
+// usage ping before consent, which logs a console error whenever it is refused.
+const CONSENT_SCRIPT_SRC = 'https://www.termsfeed.com/public/cookie-consent/4.2.0/cookie-consent-code.js';
 
 const CONSENT_CONFIG = {
   notice_banner_type: 'simple',

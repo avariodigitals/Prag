@@ -5,7 +5,7 @@ import { searchProducts, getSiteSettings, filterHiddenProducts } from '@/lib/woo
 import type { Product } from '@/lib/types';
 
 export const metadata = {
-  title: 'Search – PRAG',
+  title: 'Search',
   robots: { index: false, follow: true },
 };
 

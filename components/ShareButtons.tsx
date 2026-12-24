@@ -91,7 +91,7 @@ export default function ShareButtons({ title }: Props) {
       </div>
       <div className="flex items-center gap-3 flex-wrap">
         <button onClick={() => share('whatsapp')} aria-label="Share on WhatsApp"
-          className={`${btnCls} bg-emerald-500 text-white hover:bg-emerald-600`}>
+          className={`${btnCls} bg-emerald-700 text-white hover:bg-emerald-800`}>
           <WhatsAppIcon className="w-5 h-5" />
         </button>
         <button onClick={() => share('facebook')} aria-label="Share on Facebook"

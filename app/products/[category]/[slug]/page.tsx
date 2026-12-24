@@ -2,6 +2,7 @@ import ProductDetailView from '@/components/ProductDetailView';
 import { getProductBySlug, getProducts, getProductReviews, getTechDocuments, getProductCustomTabs, searchProducts, productUrl, getSiteSettings, filterHiddenProducts, isProductHidden, getStores } from '@/lib/woocommerce';
 import type { Product } from '@/lib/types';
 import { notFound, redirect } from 'next/navigation';
+import { htmlToPlainText } from '@/lib/plainText';
 import { shopProductCanonical } from '@/lib/mainSiteCanonical';
 
 interface Props {
@@ -11,16 +12,16 @@ interface Props {
 export async function generateMetadata({ params }: Props) {
   const { category, slug } = await params;
   const product = await getProductBySlug(slug).catch(() => null);
-  if (!product) return { title: 'Product – PRAG' };
+  if (!product) return { title: 'Product' };
 
-  const description = product.short_description?.replace(/<[^>]+>/g, '').trim().slice(0, 160)
-    || product.description?.replace(/<[^>]+>/g, '').trim().slice(0, 160)
+  const description = htmlToPlainText(product.short_description).slice(0, 160)
+    || htmlToPlainText(product.description).slice(0, 160)
     || `Buy ${product.name} at PRAG. Quality power engineering products with warranty and nationwide delivery.`;
   const imageUrl = product.images?.[0]?.src;
   const { canonical, index } = shopProductCanonical(product, category);
 
   return {
-    title: `${product.name} – PRAG`,
+    title: `${product.name}`,
     description,
     alternates: { canonical },
     robots: index ? undefined : { index: false, follow: true },

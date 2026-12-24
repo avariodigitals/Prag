@@ -2,7 +2,7 @@ import PaymentView from '@/components/PaymentView';
 
 export const dynamic = 'force-dynamic';
 export const metadata = {
-  title: 'Payment – Checkout – PRAG',
+  title: 'Payment – Checkout',
   robots: { index: false, follow: true },
 };
 

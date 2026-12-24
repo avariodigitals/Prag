@@ -1,3 +1,4 @@
+import { htmlToPlainText } from './plainText';
 import { unstable_cache } from 'next/cache';
 import type { Product, Category, Tag, Store } from './types';
 
@@ -70,6 +71,16 @@ async function wcFetch<T>(path: string, fallback: T): Promise<T> {
 
 const PRODUCT_LIST_FIELDS = 'id,name,slug,sku,price,regular_price,sale_price,on_sale,featured,stock_status,date_created,short_description,images,categories,tags,attributes';
 const CATEGORY_FIELDS = 'id,name,slug,description,count,parent';
+
+/** WooCommerce returns names HTML-encoded; React would show "&amp;" to visitors. */
+function decodeProductText(product: Product): Product {
+  return {
+    ...product,
+    name: htmlToPlainText(product.name),
+    ...(product.images && { images: product.images.map((image) => ({ ...image, alt: htmlToPlainText(image.alt) })) }),
+    ...(product.categories && { categories: product.categories.map((category) => ({ ...category, name: htmlToPlainText(category.name) })) }),
+  };
+}
 
 function toPriceNumber(product: Product): number {
   const candidates = [product.price, product.sale_price, product.regular_price];
@@ -158,7 +169,7 @@ async function fetchProductsRaw(qs: URLSearchParams, revalidate = 300): Promise<
   if (!text.startsWith('[')) throw new Error('Product fetch returned non-array response');
 
   return {
-    products: JSON.parse(text) as Product[],
+    products: (JSON.parse(text) as Product[]).map(decodeProductText),
     total: Number(res.headers.get('X-WP-Total') ?? 0),
   };
 }
@@ -307,7 +318,7 @@ export const getProductBySlug = unstable_cache(
     if (!res || !res.ok) throw new Error(`Failed to fetch product "${slug}"`);
     const text = await res.text();
     if (!text.startsWith('[')) return null;
-    const products = JSON.parse(text) as Product[];
+    const products = (JSON.parse(text) as Product[]).map(decodeProductText);
     return products[0] ?? null;
   },
   ['product-by-slug'],
@@ -564,7 +575,7 @@ export const getStores = unstable_cache(
       const data = await res.json() as Array<{ id: number; title: { rendered: string }; meta: Record<string, string> }>;
       return data.map((s) => ({
         id: s.id,
-        name: s.title?.rendered ?? '',
+        name: htmlToPlainText(s.title?.rendered),
         city: s.meta?.city ?? '',
         address: s.meta?.address ?? '',
         phone: s.meta?.phone ?? '',

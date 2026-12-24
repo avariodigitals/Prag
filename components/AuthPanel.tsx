@@ -24,7 +24,7 @@ export default function AuthPanel({ headline, subtext }: Props) {
         />
         <div className="flex flex-col gap-4">
           <h1 className="text-white text-2xl xl:text-3xl font-bold font-['Montserrat'] leading-tight">{headline}</h1>
-          <p className="text-white/80 text-sm font-normal font-['Montserrat'] leading-relaxed">{subtext}</p>
+          <p className="text-white text-sm font-normal font-['Montserrat'] leading-relaxed">{subtext}</p>
         </div>
         <p className="text-white/40 text-xs font-['Montserrat']">© 2026 PRAG. All rights reserved.</p>
       </div>

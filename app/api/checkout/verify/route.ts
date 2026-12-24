@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { isConfirmedPaidOrder } from '@/lib/confirmedPurchase';
+import { referenceBelongsToOrder } from '@/lib/orderAccess';
 
 interface PaystackVerifyResponse {
   status: boolean;
@@ -54,6 +55,11 @@ export async function POST(req: NextRequest) {
 
     if (!reference || !order_id) {
       return NextResponse.json({ error: 'Missing reference or order_id' }, { status: 400 });
+    }
+
+    // One successful payment must not mark a different order of the same value as paid.
+    if (!referenceBelongsToOrder(String(reference), Number(order_id))) {
+      return NextResponse.json({ error: 'Payment reference does not belong to this order.' }, { status: 409 });
     }
 
     const order = await fetchOrder(Number(order_id));

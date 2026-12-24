@@ -1,5 +1,21 @@
 @import "tailwindcss";
 
+/* Self-hosted fonts. Served from /public with stable, versioned URLs: next/font
+   URLs carry a deployment id, and when the cached stylesheet and the page
+   disagreed on that id every visitor downloaded each font twice. Bump the -vN
+   suffix when a file changes (they are cached immutably). See app/fonts/README.md. */
+@font-face { font-family: "Onest"; src: url("/fonts/onest-latin-v1.woff2") format("woff2"); font-display: swap; font-weight: 400 700; font-style: normal; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20A6, U+20AC, U+2122, U+2190-2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Onest"; src: url("/fonts/onest-latin-ext-v1.woff2") format("woff2"); font-display: swap; font-weight: 400 700; font-style: normal; unicode-range: U+0100-0130, U+0132-0151, U+0154-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0300-036F, U+1E00-1EFF; }
+@font-face { font-family: "Onest Fallback"; src: local("Arial"); ascent-override: 91.42%; descent-override: 28.75%; line-gap-override: 0%; size-adjust: 106.10%; }
+@font-face { font-family: "Space Grotesk"; src: url("/fonts/space-grotesk-latin-v1.woff2") format("woff2"); font-display: swap; font-weight: 400 700; font-style: normal; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20A6, U+20AC, U+2122, U+2190-2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Space Grotesk"; src: url("/fonts/space-grotesk-latin-ext-v1.woff2") format("woff2"); font-display: swap; font-weight: 400 700; font-style: normal; unicode-range: U+0100-0130, U+0132-0151, U+0154-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0300-036F, U+1E00-1EFF; }
+@font-face { font-family: "Space Grotesk Fallback"; src: local("Arial"); ascent-override: 88.78%; descent-override: 26.34%; line-gap-override: 0%; size-adjust: 110.84%; }
+
+:root {
+  --font-onest: "Onest", "Onest Fallback", sans-serif;
+  --font-space-grotesk: "Space Grotesk", "Space Grotesk Fallback", sans-serif;
+}
+
 /* Floating animation for product banners */
 @keyframes float {
   0%, 100% { transform: translateY(0); }

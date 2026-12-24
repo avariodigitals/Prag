@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import type { WPPost, WPCategory } from '@/lib/woocommerce';
 import { ArrowRight } from 'lucide-react';
+import { htmlToPlainText } from '@/lib/plainText';
 
 interface Props {
   featured: WPPost | null;
@@ -21,10 +22,6 @@ function postDate(post: WPPost) {
   return new Date(post.date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
 }
 
-function stripHtml(html: string) {
-  return html.replace(/<[^>]+>/g, '').trim();
-}
-
 function sanitize(html: string) {
   return html
     .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
@@ -33,7 +30,7 @@ function sanitize(html: string) {
 }
 
 function readTime(post: WPPost) {
-  const words = stripHtml(post.content?.rendered ?? post.excerpt.rendered).split(/\s+/).length;
+  const words = htmlToPlainText(post.content?.rendered ?? post.excerpt.rendered).split(/\s+/).length;
   return `${Math.max(1, Math.ceil(words / 200))}min read`;
 }
 
@@ -62,7 +59,7 @@ export default function BlogGrid({ featured, posts, categories, activeCategory }
             <div className="relative w-full md:w-[640px] h-56 md:h-[385px] shrink-0">
               <Image
                 src={postImage(featured)!}
-                alt={featured.title.rendered}
+                alt={htmlToPlainText(featured.title.rendered)}
                 fill
                 sizes="(max-width: 768px) 100vw, 640px"
                 className="object-cover group-hover:scale-105 transition-transform duration-300"
@@ -82,7 +79,7 @@ export default function BlogGrid({ featured, posts, categories, activeCategory }
               <h2 className="text-zinc-900 text-2xl md:text-3xl font-medium font-['Montserrat']"
                 dangerouslySetInnerHTML={{ __html: sanitize(featured.title.rendered) }} />
               <p className="text-neutral-700 text-base md:text-xl font-normal font-['Montserrat'] line-clamp-3">
-                {stripHtml(featured.excerpt.rendered)}
+                {htmlToPlainText(featured.excerpt.rendered)}
               </p>
             </div>
             <span className="flex items-center gap-2 text-sky-700 text-base font-normal font-['Montserrat'] group-hover:underline mt-auto">
@@ -108,7 +105,7 @@ export default function BlogGrid({ featured, posts, categories, activeCategory }
 
       {/* Article grid */}
       {posts.length === 0 ? (
-        <p className="text-gray-400 text-lg font-['Montserrat'] text-center py-10">No articles found.</p>
+        <p className="text-gray-500 text-lg font-['Montserrat'] text-center py-10">No articles found.</p>
       ) : (
         <div className="flex flex-col gap-6">
           {rows.map((row, i) => (
@@ -120,7 +117,7 @@ export default function BlogGrid({ featured, posts, categories, activeCategory }
                   <Link href={`/knowledge-center/${post.slug}`} key={post.id} className="rounded-2xl flex flex-col overflow-hidden border border-zinc-500/20 group hover:shadow-lg transition-shadow">
                     {img && (
                       <div className="relative h-56 shrink-0">
-                        <Image src={img} alt={post.title.rendered} fill sizes="(max-width: 768px) 100vw, 411px" className="object-cover group-hover:scale-105 transition-transform duration-300" />
+                        <Image src={img} alt={htmlToPlainText(post.title.rendered)} fill sizes="(max-width: 768px) 100vw, 411px" className="object-cover group-hover:scale-105 transition-transform duration-300" />
                       </div>
                     )}
                     <div className="px-6 py-6 bg-white flex flex-col gap-6 flex-1">
@@ -132,7 +129,7 @@ export default function BlogGrid({ featured, posts, categories, activeCategory }
                         <h3 className="text-zinc-900 text-xl md:text-2xl font-medium font-['Montserrat'] line-clamp-2"
                           dangerouslySetInnerHTML={{ __html: sanitize(post.title.rendered) }} />
                         <p className="text-neutral-700 text-base md:text-lg font-normal font-['Montserrat'] line-clamp-2">
-                          {stripHtml(post.excerpt.rendered)}
+                          {htmlToPlainText(post.excerpt.rendered)}
                         </p>
                       </div>
                       <div className="flex justify-between items-center mt-auto">

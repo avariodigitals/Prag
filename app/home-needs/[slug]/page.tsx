@@ -22,7 +22,7 @@ const PAGES: Record<string, PageData> = {
     title: 'Power Solutions for Apartments',
     heroTitle: 'Compact Power Backup for Apartments',
     heroSubtitle: 'Keep your lights, TV, fridge and fans running through every outage — without sacrificing space.',
-    seoTitle: 'Inverter & Battery Solutions for Apartments in Nigeria | PRAG',
+    seoTitle: 'Inverter & Battery Solutions for Apartments in Nigeria',
     seoDescription: 'Shop compact inverter and battery backup solutions sized for apartments in Nigeria. Keep your essentials running through every power outage with PRAG.',
     introHeading: 'Reliable backup power that fits your flat',
     introBody: [
@@ -42,7 +42,7 @@ const PAGES: Record<string, PageData> = {
     title: 'Power Solutions for Family Homes',
     heroTitle: 'Whole-Home Power Backup for Families',
     heroSubtitle: 'More capacity, longer runtime, and peace of mind for every room in the house.',
-    seoTitle: 'Inverter & Battery Solutions for Family Homes in Nigeria | PRAG',
+    seoTitle: 'Inverter & Battery Solutions for Family Homes in Nigeria',
     seoDescription: 'Power your entire family home with PRAG high-capacity inverters and lithium batteries. Longer runtime, more rooms covered, and professional installation across Nigeria.',
     introHeading: 'Power every room, not just the essentials',
     introBody: [
@@ -62,7 +62,7 @@ const PAGES: Record<string, PageData> = {
     title: 'Power Solutions for Home Offices',
     heroTitle: 'Uninterrupted Power for Your Home Office',
     heroSubtitle: 'Keep your laptop, internet, and essential devices online — never lose work to a power cut again.',
-    seoTitle: 'Inverter & Stabilizer Solutions for Home Offices in Nigeria | PRAG',
+    seoTitle: 'Inverter & Stabilizer Solutions for Home Offices in Nigeria',
     seoDescription: 'Protect your home office with PRAG inverters and voltage stabilizers. Keep your laptop, internet, and devices running through outages and voltage fluctuations.',
     introHeading: 'Work without interruptions',
     introBody: [
@@ -82,7 +82,7 @@ const PAGES: Record<string, PageData> = {
     title: 'Solar Power Solutions for Homes',
     heroTitle: 'Cut Your Fuel Bill with Solar',
     heroSubtitle: 'Reduce your reliance on grid and generator power with solar panels and hybrid inverters.',
-    seoTitle: 'Solar Power Solutions for Homes in Nigeria | PRAG',
+    seoTitle: 'Solar Power Solutions for Homes in Nigeria',
     seoDescription: 'Go solar with PRAG. Solar panels, hybrid inverters, and lithium batteries that cut your grid and generator dependence. Professional installation across Nigeria.',
     introHeading: 'Stop buying fuel, start harvesting sunlight',
     introBody: [

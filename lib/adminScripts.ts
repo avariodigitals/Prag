@@ -56,3 +56,14 @@ export function parseAdminScripts(snippet?: string): AdminScript[] {
   }
   return scripts;
 }
+
+/**
+ * Google, Meta, TikTok and Snapchat tags are owned by Prag-Admin -> Marketing
+ * Integrations and loaded by TrackingLoader. Copies pasted into the
+ * script boxes are ignored: a pasted GTM container belonging to another company
+ * once ran on every page, ahead of consent and regardless of the saved settings.
+ */
+export function isManagedTrackingScript({ src = '', code = '' }: AdminScript): boolean {
+  return /googletagmanager\.com|google-analytics\.com|connect\.facebook\.net|analytics\.tiktok\.com|sc-static\.net/i.test(`${src}\n${code}`)
+    || /['"]?gtm\.start['"]?\s*:|\bgtag\s*\(\s*['"](?:js|config)['"]|\bfbq\s*\(\s*['"]init['"]/.test(code);
+}

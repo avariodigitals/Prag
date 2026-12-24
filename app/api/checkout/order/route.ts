@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { ORDER_COOKIE, orderCookieValue } from '@/lib/orderAccess';
+import { fetchShippingCities, findShippingCity } from '@/lib/shippingPrice';
 
 interface CheckoutOrderRequest {
   payment_method?: string;
@@ -6,7 +8,6 @@ interface CheckoutOrderRequest {
   shipping_method?: string;
   shipping_method_title?: string;
   shipping_note?: string;
-  shipping_cost?: number;
   line_items?: Array<{ product_id: number; quantity: number }>;
   billing?: {
     email?: string;
@@ -61,7 +62,7 @@ export async function POST(req: NextRequest) {
         product_id: Number(item.product_id),
         quantity: Number(item.quantity),
       }))
-      .filter((item) => Number.isFinite(item.product_id) && item.product_id > 0 && Number.isFinite(item.quantity) && item.quantity > 0);
+      .filter((item) => Number.isFinite(item.product_id) && item.product_id > 0 && Number.isInteger(item.quantity) && item.quantity > 0);
 
     if (lineItems.length === 0) {
       return NextResponse.json({ error: 'Invalid order items' }, { status: 400 });
@@ -71,9 +72,17 @@ export async function POST(req: NextRequest) {
     const shippingMethodRaw = body.shipping_method ?? '';
     const [shippingMethodId, shippingInstanceRaw] = shippingMethodRaw.split(':');
     const shippingInstanceId = String(shippingInstanceRaw ?? '').trim();
-    const shippingCost = Number.isFinite(body.shipping_cost) && (body.shipping_cost ?? 0) > 0
-      ? String(body.shipping_cost)
-      : '0';
+    // The rate comes from Prag-Admin, never from the browser. Only city delivery has a price.
+    let shippingCost = '0';
+    if (shippingMethodId === 'city_based') {
+      let cities;
+      try { cities = await fetchShippingCities(); } catch {
+        return NextResponse.json({ error: 'Delivery rates are unavailable right now. Please try again shortly.' }, { status: 503 });
+      }
+      const match = findShippingCity(cities, billing.state ?? '', billing.city ?? '');
+      if (!match) return NextResponse.json({ error: 'This delivery option is no longer available. Please go back and choose another shipping method.' }, { status: 409 });
+      shippingCost = String(match.price);
+    }
 
     const payload = {
       payment_method: body.payment_method,
@@ -137,7 +146,7 @@ export async function POST(req: NextRequest) {
     const successUrl = `${origin}/checkout/result?order_id=${order.id}`;
     const failedUrl = `${origin}/checkout/result?order_id=${order.id}&failed=1`;
 
-    return NextResponse.json({
+    const response = NextResponse.json({
       orderId: order.id,
       orderDate: order.date_created,
       orderStatus: order.status ?? 'pending',
@@ -146,6 +155,12 @@ export async function POST(req: NextRequest) {
       successUrl,
       failedUrl,
     });
+    if (order.order_key) {
+      response.cookies.set(ORDER_COOKIE, orderCookieValue(order.id, order.order_key), {
+        httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/', maxAge: 60 * 60 * 24,
+      });
+    }
+    return response;
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Could not create order';
     return NextResponse.json({ error: message || 'Could not create order' }, { status: 500 });

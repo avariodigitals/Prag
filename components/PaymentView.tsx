@@ -1,7 +1,9 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
+import { isPaystackGateway } from '@/lib/paystackConfig';
+import { useCheckoutQuery } from '@/lib/checkoutSession';
 import { useCart } from '@/lib/CartContext';
 import CheckoutStepper from './CheckoutStepper';
 import CheckoutSummary from './CheckoutSummary';
@@ -31,10 +33,6 @@ declare global {
 
 const DEFAULT_SHIPPING_COST = 0;
 
-function isPaystackGateway(id: string) {
-  return id.toLowerCase().includes('paystack');
-}
-
 function loadPaystackScript(): Promise<void> {
   return new Promise((resolve, reject) => {
     if (window.PaystackPop) { resolve(); return; }
@@ -51,7 +49,8 @@ function loadPaystackScript(): Promise<void> {
 
 export default function PaymentView() {
   const router = useRouter();
-  const searchParams = useSearchParams();
+  const query = useCheckoutQuery();
+  const searchParams = useMemo(() => new URLSearchParams(query ?? ''), [query]);
   const { items, clear } = useCart();
   const [methods, setMethods] = useState<PaymentMethod[]>([]);
   const [paystackPublicKey, setPaystackPublicKey] = useState('');
@@ -59,6 +58,11 @@ export default function PaymentView() {
   const [loadingMethods, setLoadingMethods] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+
+  // Opened directly, or the session ended: start again from the details form.
+  useEffect(() => {
+    if (query === '') router.replace('/checkout');
+  }, [query, router]);
 
   const summaryItems = useMemo(() => {
     const lines = searchParams.getAll('line_item');
@@ -139,8 +143,11 @@ export default function PaymentView() {
     });
   }, [methods, paystackPublicKey]);
 
+  // Without a key no payment window can open. Never fall through to "order received".
+  const cardUnavailable = isPaystackGateway(selected) && !paystackPublicKey;
+
   async function proceed() {
-    if (!selected || lineItems.length === 0) return;
+    if (!selected || lineItems.length === 0 || cardUnavailable) return;
     setSubmitting(true);
     setError('');
     try {
@@ -151,7 +158,6 @@ export default function PaymentView() {
         shipping_method: searchParams.get('shipping_method') ?? '',
         shipping_method_title: searchParams.get('shipping_method_title') ?? '',
         shipping_note: searchParams.get('shipping_note') ?? '',
-        shipping_cost: shippingCost > 0 ? shippingCost : undefined,
         line_items: lineItems,
         billing: {
           email: searchParams.get('email') ?? '',
@@ -195,23 +201,11 @@ export default function PaymentView() {
       }
 
       const orderId = data.orderId;
-      const orderDate = data.orderDate ?? '';
+      const orderDate = data.orderDate ? new Date(data.orderDate).toLocaleDateString('en-GB') : '';
       const email = (searchParams.get('email') ?? '').trim();
-      const firstName = (searchParams.get('firstName') ?? '').trim();
-      const lastName = (searchParams.get('lastName') ?? '').trim();
-      const phone = (searchParams.get('phone') ?? '').trim();
-
-      const successParams = new URLSearchParams({
-        order_id: String(orderId),
-        order_date: orderDate,
-      });
-      if (email) successParams.set('email', email);
-      if (firstName) successParams.set('first_name', firstName);
-      if (lastName) successParams.set('last_name', lastName);
-      if (phone) successParams.set('phone', phone);
 
       // Paystack inline popup — keep everything in Next.js
-      if (isPaystackGateway(selected) && paystackPublicKey) {
+      if (isPaystackGateway(selected)) {
         if (!email) {
           setError('Email is required to process Paystack payment.');
           return;
@@ -271,9 +265,7 @@ export default function PaymentView() {
           onClose: function () {
             if (paymentCompleted) return;
             setSubmitting(false);
-            const retryQuery = searchParams.toString();
-            const retry = retryQuery ? `&retry=${encodeURIComponent(retryQuery)}` : '';
-            router.push(`/order-failed?order_id=${orderId}${retry}`);
+            router.push(`/order-failed?order_id=${orderId}`);
           },
         });
 
@@ -284,13 +276,13 @@ export default function PaymentView() {
 
       // Non-Paystack methods (bank transfer, etc.) — order is already created, go to received
       clear();
-      router.push(`/order-received?${successParams.toString()}`);
+      router.push(`/order-received?${new URLSearchParams({ order_id: String(orderId), order_date: orderDate }).toString()}`);
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Could not create order. Please try again.';
       setError(message || 'Could not create order. Please try again.');
     } finally {
       // Only reset if we didn't open Paystack popup (which manages its own flow)
-      if (!isPaystackGateway(selected) || !paystackPublicKey) {
+      if (!isPaystackGateway(selected)) {
         setSubmitting(false);
       }
     }
@@ -330,6 +322,7 @@ export default function PaymentView() {
                 <button
                   key={method.id}
                   type="button"
+                  aria-pressed={active}
                   onClick={() => setSelected(method.id)}
                   className={`w-full py-3 text-left flex items-center gap-3 ${!isLast ? 'border-b border-gray-200' : ''}`}
                 >
@@ -346,11 +339,18 @@ export default function PaymentView() {
             })}
           </div>
 
-          {error && <p className="text-base text-rose-600 font-['Montserrat']">{error}</p>}
+          {!loadingMethods && cardUnavailable && (
+            <p role="alert" className="text-base text-rose-600 font-['Montserrat']">
+              Card payment is temporarily unavailable. Please{' '}
+              <a href="https://wa.me/2348032170129?text=Hello%20PRAG%2C%20I%20would%20like%20to%20pay%20for%20my%20online%20order." target="_blank" rel="noopener noreferrer" className="underline">contact us on WhatsApp</a>{' '}
+              to complete your order.
+            </p>
+          )}
+          {error && <p role="alert" className="text-base text-rose-600 font-['Montserrat']">{error}</p>}
 
           <button
             onClick={proceed}
-            disabled={loadingMethods || submitting || !selected || lineItems.length === 0}
+            disabled={loadingMethods || cardUnavailable || submitting || !selected || lineItems.length === 0}
             className="w-full p-4 bg-sky-700 rounded-3xl text-white text-base font-medium font-['Montserrat'] hover:bg-sky-800 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
           >
             {submitting ? 'Processing...' : 'Proceed'}

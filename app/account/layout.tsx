@@ -3,7 +3,7 @@ import { getSession } from '@/lib/auth';
 import AccountSidebar from '@/components/AccountSidebar';
 
 export const metadata = {
-  title: 'My Account – PRAG',
+  title: 'My Account',
   robots: { index: false, follow: true },
 };
 

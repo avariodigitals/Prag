@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
+import { saveCheckoutParams, useCheckoutQuery } from '@/lib/checkoutSession';
 import CheckoutStepper from './CheckoutStepper';
 import CheckoutSummary from './CheckoutSummary';
 
@@ -15,11 +16,17 @@ interface ShippingMethod {
 
 export default function ShippingView() {
   const router = useRouter();
-  const searchParams = useSearchParams();
+  const query = useCheckoutQuery();
+  const searchParams = useMemo(() => new URLSearchParams(query ?? ''), [query]);
   const [methods, setMethods] = useState<ShippingMethod[]>([]);
   const [selected, setSelected] = useState('');
   const [note, setNote] = useState('');
   const [loading, setLoading] = useState(true);
+
+  // Opened directly, or the session ended: start again from the details form.
+  useEffect(() => {
+    if (query === '') router.replace('/checkout');
+  }, [query, router]);
 
   const summaryItems = useMemo(() => {
     const lines = searchParams.getAll('line_item');
@@ -46,6 +53,7 @@ export default function ShippingView() {
   );
 
   useEffect(() => {
+    if (!query) return;
     let mounted = true;
     async function loadMethods() {
       try {
@@ -73,7 +81,7 @@ export default function ShippingView() {
     return () => {
       mounted = false;
     };
-  }, [searchParams]);
+  }, [query, searchParams]);
 
   function proceed() {
     if (!selected) return;
@@ -88,7 +96,8 @@ export default function ShippingView() {
       params.delete('shipping_cost');
     }
     if (note) params.set('shipping_note', note);
-    router.push(`/checkout/payment?${params.toString()}`);
+    saveCheckoutParams(params);
+    router.push('/checkout/payment');
   }
 
   const selectedMethod = methods.find((m) => m.id === selected);
@@ -113,6 +122,7 @@ export default function ShippingView() {
                 <button
                   key={method.id}
                   type="button"
+                  aria-pressed={active}
                   onClick={() => setSelected(method.id)}
                   className={`w-full p-3 md:p-4 rounded-2xl outline outline-2 text-left flex flex-col gap-2 transition-colors ${
                     active ? 'bg-slate-50 outline-sky-700' : 'bg-white outline-stone-200 hover:outline-sky-300'
@@ -132,15 +142,15 @@ export default function ShippingView() {
             })}
           </div>
 
-          <div className="flex flex-col gap-1">
-            <label className="text-zinc-900 text-xs font-bold font-['Montserrat']">Delivery Note</label>
+          <label className="flex flex-col gap-1">
+            <span className="text-zinc-900 text-xs font-bold font-['Montserrat']">Delivery Note</span>
             <textarea
               value={note}
               onChange={(e) => setNote(e.target.value)}
               rows={4}
               className="w-full px-4 py-3 bg-white rounded-[10px] border-[1.31px] border-gray-200 text-zinc-500 text-base font-normal font-['Montserrat'] focus:border-sky-700 focus:text-zinc-900 transition-colors resize-none outline-none"
             />
-          </div>
+          </label>
 
           <button
             onClick={proceed}

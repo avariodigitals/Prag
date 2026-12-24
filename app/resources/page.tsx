@@ -8,7 +8,7 @@ import { getB2CPublicContent, findB2CPage, findVisibleSectionsByType } from '@/l
 
 export const metadata = {
   title: 'Technical Resources',
-  alternates: { canonical: 'https://shop.prag.global/resources' },
+  alternates: { canonical: 'https://www.prag.global/resources' },
 };
 
 interface Props {

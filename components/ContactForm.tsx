@@ -29,7 +29,7 @@ interface Toast { type: 'success' | 'error'; message: string }
 
 function FormToast({ toast, onClose }: { toast: Toast; onClose: () => void }) {
   return (
-    <div className={`fixed bottom-6 right-6 z-50 flex items-start gap-3 px-5 py-4 rounded-xl shadow-2xl max-w-sm w-[calc(100vw-3rem)] ${toast.type === 'success' ? 'bg-emerald-600' : 'bg-red-600'} text-white`}
+    <div className={`fixed bottom-6 right-6 z-50 flex items-start gap-3 px-5 py-4 rounded-xl shadow-2xl max-w-sm w-[calc(100vw-3rem)] ${toast.type === 'success' ? 'bg-emerald-700' : 'bg-red-600'} text-white`}
       role="alert" aria-live="assertive">
       <div className="mt-0.5 shrink-0">
         {toast.type === 'success' ? (

@@ -14,7 +14,7 @@ const NIGERIAN_STATES = [
 
 const inputCls = (disabled: boolean) =>
   `w-full h-12 px-4 py-3 bg-white rounded-[10px] outline outline-[1.31px] text-neutral-700 text-sm font-normal font-['Montserrat'] transition-colors outline-none ${
-    disabled ? 'outline-gray-100 text-gray-400 cursor-default' : 'outline-gray-200 focus:outline-sky-700'
+    disabled ? 'outline-gray-100 text-gray-500 cursor-default' : 'outline-gray-200 focus:outline-sky-700'
   }`;
 
 interface Profile {
@@ -228,7 +228,7 @@ export default function PersonalInfoPage() {
         <div className="relative w-24 h-24 rounded-full overflow-hidden bg-slate-100 outline outline-4 outline-white shadow">
           {avatarUrl
             ? <Image src={avatarUrl} alt="Avatar" fill className="object-cover" sizes="96px" />
-            : <User className="w-12 h-12 text-slate-400 absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" />
+            : <User className="w-12 h-12 text-slate-500 absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" />
           }
           {avatarUploading && (
             <div className="absolute inset-0 bg-black/40 flex items-center justify-center">

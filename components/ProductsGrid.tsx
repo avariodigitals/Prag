@@ -191,7 +191,7 @@ function ProductsGridContent({ products, total, categories = [], tags = [] }: Pr
       {/* Grid */}
       {items.length === 0 ? (
         <div className="flex-1 flex flex-col items-center justify-center gap-4 py-10">
-          <p className="text-gray-400 text-lg font-['Montserrat']">No products found.</p>
+          <p className="text-gray-500 text-lg font-['Montserrat']">No products found.</p>
           {hasFilters && (
             <button onClick={clearAll} className="text-sky-700 text-sm font-medium font-['Montserrat'] underline">
               Clear filters
@@ -200,8 +200,8 @@ function ProductsGridContent({ products, total, categories = [], tags = [] }: Pr
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-5 gap-y-9 md:gap-x-6 md:gap-y-11">
-          {items.map((product) => (
-            <ProductCard key={product.id} product={product} />
+          {items.map((product, index) => (
+            <ProductCard priority={index === 0} key={product.id} product={product} />
           ))}
         </div>
       )}
@@ -270,7 +270,7 @@ function ProductsGridContent({ products, total, categories = [], tags = [] }: Pr
                   placeholder="Min"
                   className="w-full h-10 px-3 bg-white rounded-md outline outline-1 outline-zinc-300 text-zinc-600 text-sm font-['Inter'] focus:outline-sky-700"
                 />
-                <span className="text-zinc-400 font-semibold shrink-0">—</span>
+                <span className="text-zinc-500 font-semibold shrink-0">—</span>
                 <input
                   type="number"
                   value={maxPrice}

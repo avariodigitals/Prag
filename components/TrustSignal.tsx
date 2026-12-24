@@ -40,7 +40,6 @@ export default function TrustSignal({ settings }: { settings?: SiteSettings }) {
               fill
               className="object-cover"
               sizes="(max-width: 1280px) 100vw, 1280px"
-              priority
             />
           </div>
           {/* Gradient overlay — top-weighted on mobile (portrait), left-weighted on desktop (landscape) */}

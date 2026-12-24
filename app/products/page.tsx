@@ -14,11 +14,11 @@ export async function generateMetadata() {
   // Search/filter params (q, cats) are excluded so filtered URLs canonicalise to the clean URL.
   const canonical = 'https://www.prag.global/products';
   return {
-    title: 'Products – PRAG',
+    title: 'Products',
     description: 'Browse all PRAG product categories and power technologies.',
     alternates: { canonical },
     openGraph: {
-      title: 'Products – PRAG',
+      title: 'Products',
       description: 'Browse all PRAG product categories and power technologies.',
       url: canonical,
       type: 'website',

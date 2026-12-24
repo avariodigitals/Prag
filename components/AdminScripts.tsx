@@ -1,12 +1,12 @@
 import Script, { type ScriptProps } from 'next/script';
-import { parseAdminScripts } from '@/lib/adminScripts';
+import { isManagedTrackingScript, parseAdminScripts } from '@/lib/adminScripts';
 
 export default function AdminScripts({ id, snippet, strategy = 'afterInteractive' }: {
   id: string;
   snippet: string;
   strategy?: Extract<ScriptProps['strategy'], 'afterInteractive' | 'lazyOnload'>;
 }) {
-  const scripts = parseAdminScripts(snippet);
+  const scripts = parseAdminScripts(snippet).filter((script) => !isManagedTrackingScript(script));
   return <>{scripts.map(({ code, ...attributes }, index) => (
     <Script
       key={`${id}-${index}`}

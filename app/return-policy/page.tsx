@@ -4,7 +4,7 @@ import { getB2CPublicContent, findB2CPage, findVisibleSectionsByType } from '@/l
 
 export const metadata = {
   title: 'Return Policy',
-  alternates: { canonical: 'https://shop.prag.global/return-policy' },
+  alternates: { canonical: 'https://www.prag.global/return-policy' },
 };
 
 export default async function ReturnPolicyPage() {

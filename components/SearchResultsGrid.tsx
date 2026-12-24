@@ -114,7 +114,7 @@ function SearchResultsGridContent({ products, total, query }: Props) {
       {/* Grid */}
       {items.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-20 gap-4">
-          <p className="text-gray-400 text-lg font-['Montserrat']">
+          <p className="text-gray-500 text-lg font-['Montserrat']">
             {query ? `No results found for "${query}".` : 'Enter a search term above.'}
           </p>
         </div>

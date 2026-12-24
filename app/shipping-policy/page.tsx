@@ -4,7 +4,7 @@ import { getB2CPublicContent, findB2CPage, findVisibleSectionsByType } from '@/l
 
 export const metadata = {
   title: 'Shipping Policy',
-  alternates: { canonical: 'https://shop.prag.global/shipping-policy' },
+  alternates: { canonical: 'https://www.prag.global/shipping-policy' },
 };
 
 const DELIVERY_TIMEFRAMES = [

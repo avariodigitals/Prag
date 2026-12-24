@@ -108,7 +108,7 @@ export default function ProductsSidebar({ categories, tags }: Props) {
             </button>
           ))}
           {displayCategories.length === 0 && (
-            <p className="text-xs text-zinc-400 font-['Montserrat']">No categories available.</p>
+            <p className="text-xs text-zinc-500 font-['Montserrat']">No categories available.</p>
           )}
         </div>
         <div className="w-full h-px bg-stone-100" />
@@ -125,7 +125,7 @@ export default function ProductsSidebar({ categories, tags }: Props) {
             placeholder="Min"
             className="w-full h-9 px-3 py-2 bg-white rounded-md outline outline-1 outline-zinc-300 text-zinc-600 text-sm font-['Inter'] focus:outline-sky-700 transition-colors"
           />
-          <span className="text-zinc-400 font-semibold shrink-0">—</span>
+          <span className="text-zinc-500 font-semibold shrink-0">—</span>
           <input
             type="number"
             value={maxPrice}

@@ -59,7 +59,7 @@ function SearchBox() {
         />
         {query && (
           <button type="button" onClick={clear} aria-label="Clear">
-            <X className="w-4 h-4 text-gray-400" />
+            <X className="w-4 h-4 text-gray-500" />
           </button>
         )}
         <div className="relative">
@@ -136,8 +136,8 @@ export default function TopBar({ phone = '+2348032170129', whatsapp = '+23480321
     <>
       {/* ── Desktop top bar ── */}
       <div className="hidden lg:flex fixed top-0 left-0 right-0 z-50 w-full h-[72px] px-4 xl:px-10 2xl:px-20 py-3 bg-white items-center gap-3 xl:gap-4">
-        <Link href="/" aria-label="PRAG home" className="shrink-0">
-          <Image src="/Prag Logo.png" alt="PRAG" width={124} height={36} priority className="h-9 w-auto" style={{ width: 'auto', height: '36px' }} />
+        <Link href="/" prefetch={false} aria-label="PRAG home" className="shrink-0">
+          <Image src="/Prag Logo.png" alt="PRAG" width={121} height={41} loading="eager" className="h-9 w-auto" style={{ width: 'auto', height: '36px' }} />
         </Link>
 
         <SearchBox />
@@ -155,13 +155,13 @@ export default function TopBar({ phone = '+2348032170129', whatsapp = '+23480321
           </a>
 
           <Link href="/wishlist" aria-label="Wishlist" className="w-9 h-9 xl:w-10 xl:h-10 flex items-center justify-center hover:bg-stone-50 rounded-full transition-colors">
-            <svg className="w-7 h-7 text-neutral-700/70" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" xmlns="http://www.w3.org/2000/svg">
+            <svg className="w-7 h-7 text-neutral-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" xmlns="http://www.w3.org/2000/svg">
               <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
             </svg>
           </Link>
 
           <Link href="/cart" aria-label="Cart" className="relative w-9 h-9 xl:w-10 xl:h-10 flex items-center justify-center hover:bg-stone-50 rounded-full transition-colors">
-            <ShoppingCart className="w-7 h-7 text-neutral-700/70" />
+            <ShoppingCart className="w-7 h-7 text-neutral-700" />
             <span suppressHydrationWarning className={`absolute -top-1 -right-1 bg-sky-700 text-white text-[10px] font-bold w-5 h-5 flex items-center justify-center rounded-full transition-opacity ${count > 0 ? 'opacity-100' : 'opacity-0'}`}>
               {count || ''}
             </span>
@@ -208,12 +208,12 @@ export default function TopBar({ phone = '+2348032170129', whatsapp = '+23480321
             </div>
           ) : (
             <Link href="/login" className="p-2.5 flex items-center gap-2 hover:bg-stone-50 rounded-lg transition-colors min-w-0">
-              <svg className="w-7 h-7 text-neutral-700/70 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <svg className="w-7 h-7 text-neutral-700 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <circle cx="12" cy="12" r="10" />
                 <circle cx="12" cy="8" r="3" />
                 <path d="M6.168 18.849A4 4 0 0 1 10 16h4a4 4 0 0 1 3.832 2.849" />
               </svg>
-              <span className="text-neutral-700/70 text-sm xl:text-lg font-medium font-['Onest'] leading-5">Login or Register</span>
+              <span className="text-neutral-700 text-sm xl:text-lg font-medium font-['Onest'] leading-5">Login or Register</span>
             </Link>
           )}
         </div>
@@ -223,8 +223,8 @@ export default function TopBar({ phone = '+2348032170129', whatsapp = '+23480321
       {/* ── Mobile top bar ── */}
       <div className="lg:hidden fixed top-0 left-0 right-0 z-50 w-full bg-white/95 backdrop-blur-sm shadow-[0_1px_0_rgba(15,23,42,0.08)]">
         <div className="w-full px-4 h-[72px] bg-white flex items-center justify-between gap-3">
-          <Link href="/" aria-label="PRAG home" className="shrink-0">
-            <Image src="/Prag Logo.png" alt="PRAG" width={138} height={44} priority className="lg:hidden h-11 w-auto" style={{ width: 'auto', height: '44px' }} />
+          <Link href="/" prefetch={false} aria-label="PRAG home" className="shrink-0">
+            <Image src="/Prag Logo.png" alt="PRAG" width={121} height={41} loading="eager" className="lg:hidden h-11 w-auto" style={{ width: 'auto', height: '44px' }} />
           </Link>
 
           <div className="flex items-center gap-1.5 shrink-0">
@@ -234,23 +234,23 @@ export default function TopBar({ phone = '+2348032170129', whatsapp = '+23480321
               aria-label="Open search"
               className="w-11 h-11 flex items-center justify-center rounded-full active:bg-black/5 transition-colors"
             >
-              <Search className="w-6 h-6 text-neutral-700/75" />
+              <Search className="w-6 h-6 text-neutral-700" />
             </button>
             <Link href="/cart" aria-label="Cart" className="relative w-12 h-12 flex items-center justify-center rounded-full active:bg-black/5 transition-colors">
-              <ShoppingCart className="w-6 h-6 text-neutral-700/75" />
+              <ShoppingCart className="w-6 h-6 text-neutral-700" />
               <span suppressHydrationWarning className={`absolute -top-0.5 -right-0.5 bg-sky-700 text-white text-[9px] font-bold w-4 h-4 flex items-center justify-center rounded-full transition-opacity ${count > 0 ? 'opacity-100' : 'opacity-0'}`}>
                 {count || ''}
               </span>
             </Link>
             <Link href={user ? '/account' : '/login'} aria-label="Account" className="w-12 h-12 flex items-center justify-center rounded-full active:bg-black/5 transition-colors">
-              <svg className="w-6 h-6 text-neutral-700/75" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <svg className="w-6 h-6 text-neutral-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <circle cx="12" cy="12" r="10" />
                 <circle cx="12" cy="8" r="3" />
                 <path d="M6.168 18.849A4 4 0 0 1 10 16h4a4 4 0 0 1 3.832 2.849" />
               </svg>
             </Link>
             <button onClick={() => setMenuOpen(true)} aria-label="Open menu" className="w-12 h-12 flex items-center justify-center rounded-full active:bg-black/5 transition-colors">
-              <Menu className="w-8 h-8 text-neutral-700/75" strokeWidth={2.1} />
+              <Menu className="w-8 h-8 text-neutral-700" strokeWidth={2.1} />
             </button>
           </div>
         </div>

@@ -76,9 +76,9 @@ export default function ProductCard({ product, isNew = false, priority = false, 
                 alt={image.alt || product.name}
                 width={500}
                 height={500}
-                sizes="(min-width: 768px) 500px, 100vw"
+                sizes="(min-width: 1024px) 300px, (min-width: 768px) 33vw, 100vw"
                 quality={80}
-                priority={priority}
+                fetchPriority={priority ? 'high' : 'auto'}
                 loading={priority ? 'eager' : 'lazy'}
                 className="w-full h-full object-contain p-1 md:p-1 group-hover:scale-105 transition-transform duration-300"
               />
@@ -113,7 +113,7 @@ export default function ProductCard({ product, isNew = false, priority = false, 
           </>
         ) : (
           <div className="w-40 h-40 flex items-center justify-center">
-            <span className="text-zinc-400 text-xs">No Image</span>
+            <span className="text-zinc-500 text-xs">No Image</span>
           </div>
         )}
       </div>
@@ -128,7 +128,7 @@ export default function ProductCard({ product, isNew = false, priority = false, 
           </Link>
           <div className="flex items-center justify-center gap-2 mt-0">
             {product.on_sale && product.regular_price && (
-              <span className="text-zinc-400 text-sm font-normal font-['Montserrat'] line-through">
+              <span className="text-zinc-500 text-sm font-normal font-['Montserrat'] line-through">
                 {formatPrice(product.regular_price)}
               </span>
             )}

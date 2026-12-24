@@ -12,7 +12,7 @@ export default function NotFound() {
         <p className="w-full text-center text-stone-500 text-base font-normal font-['Montserrat'] leading-5">
           Sorry, we couldn&apos;t find the page you&apos;re looking for. The page may have been moved, deleted, or the URL might be incorrect.
         </p>
-        <Link href="/" className="px-8 py-3.5 bg-sky-700 rounded-3xl text-white text-lg font-medium font-['Montserrat'] leading-7 hover:bg-sky-800 transition-colors">
+        <Link href="/" prefetch={false} className="px-8 py-3.5 bg-sky-700 rounded-3xl text-white text-lg font-medium font-['Montserrat'] leading-7 hover:bg-sky-800 transition-colors">
           Go to Homepage
         </Link>
       </div>
@@ -25,7 +25,7 @@ export default function NotFound() {
           <p className="max-w-xl text-stone-500 text-xl font-normal font-['Montserrat'] leading-8">
             Sorry, we couldn&apos;t find the page you&apos;re looking for. The page may have been moved, deleted, or the URL might be incorrect.
           </p>
-          <Link href="/" className="px-8 py-3.5 bg-sky-700 rounded-3xl text-white text-lg font-medium font-['Montserrat'] leading-7 hover:bg-sky-800 transition-colors">
+          <Link href="/" prefetch={false} className="px-8 py-3.5 bg-sky-700 rounded-3xl text-white text-lg font-medium font-['Montserrat'] leading-7 hover:bg-sky-800 transition-colors">
             Go to Homepage
           </Link>
         </div>

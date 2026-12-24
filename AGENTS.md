@@ -43,8 +43,8 @@ WordPress / Prag-Admin.
   page to render on-demand and defeat CDN caching.
 - Session is resolved client-side: `TopBar` calls `GET /api/auth/session`
   after mount and on navigation while logged out.
-- Tracking is loaded client-side by `components/TrackingLoader.tsx` via
-  `GET /api/tracking?host=...` (GA, GTM, Meta/TikTok pixels, custom scripts).
+- Chat and other admin scripts are loaded client-side by
+  `components/TrackingLoader.tsx` via `GET /api/tracking?host=...`.
   Server-side lookup is `unstable_cache`d for 5 min in
   `lib/ecommerceConfig.ts` with a 3s timeout — do not remove the cache or
   the timeout.
@@ -53,6 +53,37 @@ WordPress / Prag-Admin.
   injected client-side, but GSC does not execute JS).
 - `images.minimumCacheTTL` is 86400 (1 day). Do not set it to 0 — that
   disables the image-optimizer cache and re-processes every image request.
+
+- Fonts are self-hosted from `public/fonts` (see `app/fonts/README.md`), not
+  `next/font`. The popup loads on first interaction.
+
+## Analytics / Tracking (do not regress)
+- IDs come ONLY from Prag-Admin -> Marketing Integrations via
+  `/api/marketing-config`. Google/Meta/TikTok/Snapchat tags pasted into admin
+  script boxes are ignored (`isManagedTrackingScript`).
+- Nothing loads until cookie consent. Zoho SalesIQ needs analytics consent or the
+  visitor opening live chat. Tracking is off on previews by default;
+  `NEXT_PUBLIC_MARKETING_INTEGRATIONS_ENABLED=false` switches it off everywhere.
+- Queue gtag calls through `ensureGtag()`; do not also push the event to dataLayer.
+- `purchase` is sent once, only for an order WooCommerce records as paid, and only
+  in the browser that placed it. Bank transfers count only if paid by then.
+- `lib/marketingTracking.ts` mirrors prag-b2b but keeps the shop's product payloads.
+
+## Checkout (do not regress)
+- Customer details travel in sessionStorage (`lib/checkoutSession.ts`), NEVER in a
+  URL: URLs reach analytics tags, history and logs.
+- `prag_order` (httpOnly cookie) proves who placed an order. Never return order
+  data for a bare `order_id`.
+- Payment references are `PRAG-<order id>-<timestamp>`; the verify route rejects
+  references made for another order. Delivery prices are set by the server.
+- Card payment needs `PAYSTACK_SECRET_KEY` in the environment and a public key of
+  the same mode (Prag-Admin, else WooCommerce's Paystack settings). Without both,
+  checkout says so; it must never show "Order received" for an unpaid card order.
+
+## SEO: shop vs main site
+- Products, categories, articles, warranty, policy and support pages duplicated on
+  www.prag.global are canonical there and stay out of the shop sitemap. Privacy and
+  Terms differ, so they keep their own canonical.
 
 ## On-Demand Revalidation (Prag-Admin -> frontend)
 Prag-Admin calls `POST /api/revalidate?secret=...` with `{paths, tags}` after

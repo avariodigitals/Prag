@@ -75,7 +75,7 @@ export default function WishlistView() {
 
       {sorted.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-20 gap-6">
-          <p className="text-gray-400 text-lg font-['Montserrat']">No saved items yet.</p>
+          <p className="text-gray-500 text-lg font-['Montserrat']">No saved items yet.</p>
           <Link href="/products" className="px-8 py-4 bg-sky-700 rounded-3xl text-white text-base font-medium font-['Montserrat'] hover:bg-sky-800 transition-colors">
             Browse Products
           </Link>
@@ -104,7 +104,7 @@ export default function WishlistView() {
                   <p className="text-center text-zinc-900 text-lg font-medium font-['Montserrat'] line-clamp-1 group-hover:text-sky-700 transition-colors">{item.name}</p>
                   <div className="flex justify-center items-center gap-2">
                     {item.on_sale && item.regular_price && (
-                      <span className="text-zinc-400 text-base font-light font-['Montserrat'] line-through">{formatPrice(item.regular_price)}</span>
+                      <span className="text-zinc-500 text-base font-light font-['Montserrat'] line-through">{formatPrice(item.regular_price)}</span>
                     )}
                     {Number(String(item.price ?? '').replace(/,/g, '')) > 0 ? (
                       <span className="text-zinc-900 text-base font-medium font-['Montserrat']">{formatPrice(item.price)}</span>

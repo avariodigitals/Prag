@@ -87,7 +87,7 @@ export default function PowerCalculatorTool() {
                   <div className="flex justify-between items-center">
                     <div className="flex flex-col gap-1">
                       <span className="text-zinc-900 text-sm font-semibold font-['Montserrat']">{appliance.name}</span>
-                      <span className="text-zinc-400 text-xs font-normal font-['Montserrat']">{appliance.watts}W per unit</span>
+                      <span className="text-zinc-500 text-xs font-normal font-['Montserrat']">{appliance.watts}W per unit</span>
                     </div>
                     <div className="flex items-center gap-2">
                       <button onClick={() => update(appliance.name, -1)}

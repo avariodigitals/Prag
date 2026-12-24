@@ -1,21 +1,15 @@
 'use client';
 
-import Image from 'next/image';
+import Image, { getImageProps } from 'next/image';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import type { B2CPopupSettings } from '@/lib/b2cContent';
+import type {} from '@/lib/marketingTracking';
 
 const POPUP_OPTOUT_KEY = 'prag-main-popup-optout-until';
 const POPUP_SEEN_KEY = 'prag-main-popup-seen-this-session';
 const POPUP_DELAY_MS = 5000;
 const EMPTY_TARGET_PAGES: string[] = [];
-
-declare global {
-  interface Window {
-    dataLayer?: Array<Record<string, unknown>>;
-    gtag?: (...args: unknown[]) => void;
-  }
-}
 
 function matchesTargetPage(pathname: string, route: string): boolean {
   const actualSegments = pathname.split('/').filter(Boolean);
@@ -26,7 +20,9 @@ function matchesTargetPage(pathname: string, route: string): boolean {
     if (segment.startsWith('[...') && segment.endsWith(']')) {
       return actualSegments.length > index;
     }
-    if (segment.startsWith('[[...') && segment.endsWith(']]')) return true;
+    if (segment.startsWith('[[...') && segment.endsWith(']]')) {
+      return true;
+    }
     if (actualSegments[index] === undefined) return false;
     if (segment.startsWith('[') && segment.endsWith(']')) continue;
     if (actualSegments[index] !== segment) return false;
@@ -49,8 +45,10 @@ function trackPopupEvent(event: 'impression' | 'click' | 'dismiss' | 'opt_out') 
     opt_out: 'popup_opt_out',
   }[event];
 
-  window.gtag?.('event', analyticsEvent, { event_category: 'popup', site: 'b2c' });
-  window.dataLayer?.push({ event: analyticsEvent, site: 'b2c' });
+  // One gtag call reaches GA4 and any matching GTM trigger; no second push.
+  if (window.__pragMarketingConsent?.analytics) {
+    window.gtag?.('event', analyticsEvent, { event_category: 'popup', site: 'b2c' });
+  }
 
   void fetch('/api/popup-metric', {
     method: 'POST',
@@ -68,10 +66,12 @@ export default function PromotionalPopup({ settings }: { settings?: B2CPopupSett
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [imageAspectRatio, setImageAspectRatio] = useState(16 / 7);
+  const [loadedImage, setLoadedImage] = useState('');
   const shownThisSession = useRef(false);
   const targetPages = settings?.targetPages ?? EMPTY_TARGET_PAGES;
   const targetPagesKey = targetPages.join('|');
   const desktopImage = settings?.imageUrl || settings?.mobileImageUrl || '';
+  const imageKey = `${desktopImage}|${settings?.mobileImageUrl || ''}`;
 
   useEffect(() => {
     if (
@@ -96,6 +96,7 @@ export default function PromotionalPopup({ settings }: { settings?: B2CPopupSett
       console.error('Unable to read popup display preference', error);
     }
 
+    // Mounted by DeferredPopup after the visitor's first interaction.
     const timeout = window.setTimeout(() => {
       shownThisSession.current = true;
       try {
@@ -123,6 +124,7 @@ export default function PromotionalPopup({ settings }: { settings?: B2CPopupSett
   }, [open]);
 
   const dismissDays = Math.min(365, Math.max(1, Number(settings?.dismissDays) || 30));
+
   if (!open || !settings) return null;
 
   function optOut() {
@@ -135,10 +137,16 @@ export default function PromotionalPopup({ settings }: { settings?: B2CPopupSett
     trackPopupEvent('opt_out');
   }
 
+  const popupSizes = '(max-width: 1056px) calc(100vw - 2rem), 1024px';
+  const mobileSource = settings.mobileImageUrl
+    ? getImageProps({ src: settings.mobileImageUrl, alt: '', width: 800, height: 1000, sizes: popupSizes }).props
+    : null;
+
   return (
     <div
       className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4"
       role="presentation"
+      style={{ visibility: loadedImage === imageKey ? 'visible' : 'hidden' }}
     >
       <section
         role="dialog"
@@ -164,19 +172,23 @@ export default function PromotionalPopup({ settings }: { settings?: B2CPopupSett
             style={{ aspectRatio: String(imageAspectRatio) }}
           >
             <picture>
-              {settings.mobileImageUrl && (
-                <source media="(max-width: 640px)" srcSet={settings.mobileImageUrl} />
+              {mobileSource && (
+                <source media="(max-width: 640px)" srcSet={mobileSource.srcSet} sizes={mobileSource.sizes} />
               )}
               <Image
                 src={desktopImage}
                 alt={settings.imageAlt?.trim() || 'Promotional flyer'}
-                fill
-                sizes="(max-width: 768px) 100vw, 1024px"
-                className="object-contain"
+                width={1600}
+                height={Math.round(1600 / imageAspectRatio)}
+                loading="eager"
+                sizes={popupSizes}
+                className="absolute inset-0 h-full w-full object-contain"
+                onError={() => setLoadedImage(imageKey)}
                 onLoad={(event) => {
                   const image = event.currentTarget;
                   if (image.naturalWidth && image.naturalHeight) {
                     setImageAspectRatio(image.naturalWidth / image.naturalHeight);
+                    setLoadedImage(imageKey);
                   }
                 }}
               />

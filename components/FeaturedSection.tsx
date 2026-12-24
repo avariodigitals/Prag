@@ -80,7 +80,7 @@ function FeaturedCard({ product, whatsappDigits }: { product: Product; whatsappD
           </Link>
         ) : (
           <div className="w-40 h-40 flex items-center justify-center">
-            <span className="text-zinc-400 text-xs">No Image</span>
+            <span className="text-zinc-500 text-xs">No Image</span>
           </div>
         )}
 
@@ -124,7 +124,7 @@ function FeaturedCard({ product, whatsappDigits }: { product: Product; whatsappD
         {/* Price */}
         <div className="flex items-center justify-center gap-2 min-h-[28px]">
           {product.on_sale && product.regular_price && hasValidPrice && (
-            <span className="text-zinc-400 text-sm font-normal font-['Montserrat'] line-through">
+            <span className="text-zinc-500 text-sm font-normal font-['Montserrat'] line-through">
               {formatPrice(product.regular_price)}
             </span>
           )}
@@ -146,7 +146,7 @@ function FeaturedCard({ product, whatsappDigits }: { product: Product; whatsappD
           rel="noopener noreferrer"
           aria-disabled={!isAvailable}
           className={`w-full mt-1 px-4 py-2.5 rounded-full text-white text-sm font-semibold font-['Montserrat'] text-center inline-flex justify-center items-center gap-2 transition-colors ${
-            isAvailable ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-zinc-300 cursor-not-allowed pointer-events-none'
+            isAvailable ? 'bg-emerald-700 hover:bg-emerald-800' : 'bg-zinc-300 cursor-not-allowed pointer-events-none'
           }`}
         >
           <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">

@@ -35,12 +35,12 @@ export async function generateMetadata({ params }: Props) {
   // are intentionally excluded so filtered URLs canonicalise to the clean category URL.
   const { canonical, index } = shopCategoryCanonical(category);
   return {
-    title: `${name} – PRAG`,
+    title: `${name}`,
     description,
     alternates: { canonical },
     robots: index ? undefined : { index: false, follow: true },
     openGraph: {
-      title: `${name} – PRAG`,
+      title: `${name}`,
       description,
       url: canonical,
       type: 'website',

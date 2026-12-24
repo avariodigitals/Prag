@@ -256,7 +256,7 @@ export default function RegisterPage() {
 
             {/* header: logo + close */}
             <div className="flex items-center justify-between mb-5">
-              <Link href="/" aria-label="Go to homepage" className="inline-flex">
+              <Link href="/" prefetch={false} aria-label="Go to homepage" className="inline-flex">
                 <Image src="/Prag Logo.png" alt="PRAG" width={100} height={24} style={{ height: 'auto', width: 'auto' }} />
               </Link>
               <button type="button" onClick={handleCancel} aria-label="Close"

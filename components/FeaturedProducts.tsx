@@ -133,7 +133,7 @@ function BestSellerCard({ product }: { product: Product }) {
           </>
         ) : (
           <div className="w-40 h-40 flex items-center justify-center">
-            <span className="text-zinc-400 text-xs">No Image</span>
+            <span className="text-zinc-500 text-xs">No Image</span>
           </div>
         )}
       </div>
@@ -151,7 +151,7 @@ function BestSellerCard({ product }: { product: Product }) {
         {/* Price */}
         <div className="flex items-center justify-center gap-2 min-h-[28px]">
           {product.on_sale && product.regular_price && hasValidPrice && (
-            <span className="text-zinc-400 text-sm font-normal font-['Montserrat'] line-through">
+            <span className="text-zinc-500 text-sm font-normal font-['Montserrat'] line-through">
               {formatPrice(product.regular_price)}
             </span>
           )}

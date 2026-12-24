@@ -29,11 +29,11 @@ export default function CheckoutSummary({ ctaLabel, onCta, shippingCost, shippin
 
       <div className="flex flex-col gap-3">
         {summaryItems.length === 0 ? (
-          <p className="text-zinc-400 text-base font-['Montserrat']">No items in cart.</p>
+          <p className="text-zinc-500 text-base font-['Montserrat']">No items in cart.</p>
         ) : summaryItems.map((item) => (
           <div key={item.id} className="flex justify-between items-start gap-2">
             <span className="flex-1 text-neutral-700 text-base font-normal font-['Montserrat'] leading-6">
-              {item.name} {item.quantity > 1 && <span className="text-zinc-400">×{item.quantity}</span>}
+              {item.name} {item.quantity > 1 && <span className="text-zinc-500">×{item.quantity}</span>}
             </span>
             <span className="text-sky-700 text-base font-medium font-['Montserrat'] shrink-0">{fmt(item.price * item.quantity)}</span>
           </div>

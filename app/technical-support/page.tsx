@@ -2,7 +2,10 @@ import type { Metadata } from 'next';
 import TechnicalSupportForm from '@/components/TechnicalSupportForm';
 import { getB2CPublicContent, findB2CPage, findVisibleSectionsByType } from '@/lib/b2cContent';
 
-export const metadata: Metadata = { title: 'Technical Support' };
+export const metadata: Metadata = {
+  title: 'Technical Support',
+  alternates: { canonical: 'https://www.prag.global/technical-support' },
+};
 
 export default async function TechnicalSupportPage() {
   const content = await getB2CPublicContent();

@@ -4,8 +4,11 @@ export type MarketingDelivery = 'direct' | 'gtm' | 'off';
 export type TrackingProviderConfig = { enabled: boolean; delivery: MarketingDelivery; id: string };
 export type PublicMarketingConfig = { migrated: boolean; providers: Record<MarketingProviderName, TrackingProviderConfig> };
 export type PragEvent = { event: string; [key: string]: unknown };
-export const MARKETING_INTEGRATIONS_ENABLED = process.env.NODE_ENV !== 'production'
-  || process.env.NEXT_PUBLIC_MARKETING_INTEGRATIONS_ENABLED === 'true';
+const isVercelPreview = process.env.NEXT_PUBLIC_VERCEL_ENV === 'preview';
+const previewMarketingEnabled = process.env.NEXT_PUBLIC_MARKETING_PREVIEW_ENABLED === 'true';
+// On by default. Set NEXT_PUBLIC_MARKETING_INTEGRATIONS_ENABLED=false to switch all tracking off.
+export const MARKETING_INTEGRATIONS_ENABLED = (!isVercelPreview || previewMarketingEnabled)
+  && process.env.NEXT_PUBLIC_MARKETING_INTEGRATIONS_ENABLED !== 'false';
 
 declare global {
   interface Window {
@@ -22,11 +25,31 @@ declare global {
   }
 }
 
-const EVENT_MAP: Record<string, { ga: string; meta: string; tiktok: string; snapchat: string }> = {
+/**
+ * Define the gtag queue. Google's script only processes `arguments` objects;
+ * a rest-parameter array is silently ignored and nothing reaches GA4.
+ */
+export function ensureGtag(): (...args: unknown[]) => void {
+  const layer = (window.dataLayer = window.dataLayer || []);
+  if (!window.gtag) {
+    window.gtag = function gtag() {
+      // eslint-disable-next-line prefer-rest-params
+      (window.dataLayer ?? layer).push(arguments as unknown as Record<string, unknown>);
+    };
+  }
+  return window.gtag;
+}
+
+// An event without a Meta/TikTok/Snapchat name goes to GA4 and GTM only.
+const EVENT_MAP: Record<string, { ga: string; meta?: string; tiktok?: string; snapchat?: string }> = {
   page_view: { ga: 'page_view', meta: 'PageView', tiktok: 'PageView', snapchat: 'PAGE_VIEW' },
   generate_lead: { ga: 'generate_lead', meta: 'Lead', tiktok: 'Lead', snapchat: 'SIGN_UP' },
   whatsapp_click: { ga: 'whatsapp_click', meta: 'Contact', tiktok: 'Contact', snapchat: 'CONTACT' },
   phone_click: { ga: 'phone_click', meta: 'Contact', tiktok: 'Contact', snapchat: 'CONTACT' },
+  email_click: { ga: 'email_click', meta: 'Contact', tiktok: 'Contact', snapchat: 'CONTACT' },
+  live_chat_started: { ga: 'live_chat_started', meta: 'Contact', tiktok: 'Contact', snapchat: 'CONTACT' },
+  live_chat_open: { ga: 'live_chat_open' },
+  cta_click: { ga: 'cta_click' },
   view_item: { ga: 'view_item', meta: 'ViewContent', tiktok: 'ViewContent', snapchat: 'VIEW_CONTENT' },
   add_to_cart: { ga: 'add_to_cart', meta: 'AddToCart', tiktok: 'AddToCart', snapchat: 'ADD_CART' },
   begin_checkout: { ga: 'begin_checkout', meta: 'InitiateCheckout', tiktok: 'InitiateCheckout', snapchat: 'START_CHECKOUT' },
@@ -83,24 +106,27 @@ export function emitMarketingEvent(event: PragEvent, capturedConsent?: DeliveryC
     return Boolean(item?.enabled && item.delivery === 'direct' && consent[required]);
   };
   const mapping = EVENT_MAP[event.event];
+  const tiktokEvent = mapping.tiktok;
   const gtmManagedProvider = Object.entries(providers).some(([key, value]) => key !== 'gtm' && value?.enabled && value.delivery === 'gtm' && consent[key === 'ga4' ? 'analytics' : 'marketing']);
-  if (mapping && providers.gtm?.enabled && providers.gtm.delivery === 'direct' && gtmManagedProvider) {
+  // GTM custom-event triggers also fire on gtag('event', …) calls in the shared
+  // dataLayer, so a second push here would count the same action twice.
+  if (providers.gtm?.enabled && providers.gtm.delivery === 'direct' && gtmManagedProvider && !allowed('ga4', 'analytics')) {
     deliverWhenMarketingReady('gtm', consent, () => {
       if (!shouldPageView('gtm')) return;
       window.dataLayer = window.dataLayer || [];
       window.dataLayer.push(safeEvent);
     });
   }
-  if (mapping && allowed('ga4', 'analytics')) {
+  // GA4 Enhanced Measurement already reports in-site navigations.
+  const ga4ReportsNavigation = isPageView && pageKey !== window.__pragFirstPageLocation;
+  if (allowed('ga4', 'analytics') && !ga4ReportsNavigation) {
     deliverWhenMarketingReady('ga4', consent, () => {
       if (!shouldPageView('ga4')) return;
-      window.dataLayer = window.dataLayer || [];
-      window.gtag = window.gtag || ((...args) => window.dataLayer?.push(args as unknown as Record<string, unknown>));
-      window.gtag('event', mapping.ga, { ...safeEvent, send_to: config.providers.ga4.id });
+      ensureGtag()('event', mapping.ga, { ...safeEvent, send_to: config.providers.ga4.id });
     });
   }
   const items = Array.isArray(safeEvent.items) ? safeEvent.items as Array<Record<string, unknown>> : [];
-  if (mapping && allowed('meta', 'marketing')) {
+  if (mapping.meta && allowed('meta', 'marketing')) {
     deliverWhenMarketingReady('meta', consent, () => {
       if (!shouldPageView('meta')) return;
       const metaPayload = items.length ? {
@@ -118,7 +144,7 @@ export function emitMarketingEvent(event: PragEvent, capturedConsent?: DeliveryC
       window.fbq?.('track', mapping.meta, metaPayload, eventOptions);
     });
   }
-  if (mapping && allowed('tiktok', 'marketing')) {
+  if (tiktokEvent && allowed('tiktok', 'marketing')) {
     deliverWhenMarketingReady('tiktok', consent, () => {
       if (!shouldPageView('tiktok')) return;
       const tiktokPayload = items.length ? {
@@ -130,10 +156,10 @@ export function emitMarketingEvent(event: PragEvent, capturedConsent?: DeliveryC
       if (event.event === 'page_view') {
         window.ttq?.page?.();
       }
-      else window.ttq?.track?.(mapping.tiktok, tiktokPayload);
+      else window.ttq?.track?.(tiktokEvent, tiktokPayload);
     });
   }
-  if (mapping && allowed('snapchat', 'marketing')) {
+  if (mapping.snapchat && allowed('snapchat', 'marketing')) {
     deliverWhenMarketingReady('snapchat', consent, () => {
       if (!shouldPageView('snapchat')) return;
       const snapchatPayload = {

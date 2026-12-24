@@ -51,7 +51,7 @@ export default function TechResourcesView({ products, selectedSlug }: Props) {
       )}
 
       {!selectedProduct && (
-        <p className="text-gray-400 text-base md:text-lg font-['Montserrat'] text-center py-10">
+        <p className="text-gray-500 text-base md:text-lg font-['Montserrat'] text-center py-10">
           Select a product above to view available documents.
         </p>
       )}
@@ -88,7 +88,7 @@ function TechDocumentsPanel({ product }: { product: Product }) {
       )}
 
       {!loading && docs.length === 0 && (
-        <p className="text-gray-400 text-base font-['Montserrat'] py-6">No documents available for this product.</p>
+        <p className="text-gray-500 text-base font-['Montserrat'] py-6">No documents available for this product.</p>
       )}
 
       {!loading && docs.length > 0 && (

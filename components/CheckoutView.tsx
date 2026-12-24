@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import Image from 'next/image';
 import { useCart } from '@/lib/CartContext';
 import CheckoutStepper from './CheckoutStepper';
+import { saveCheckoutParams } from '@/lib/checkoutSession';
 import { emitMarketingEvent } from '@/lib/marketingTracking';
 
 const WHATSAPP_NUMBER = '2348032170129';
@@ -23,12 +24,12 @@ function formatPrice(n: number) {
 
 function Field({ label, required, children }: { label: string; required?: boolean; children: React.ReactNode }) {
   return (
-    <div className="flex flex-col gap-1">
-      <label className="text-zinc-900 text-xs font-bold font-['Montserrat'] leading-5">
+    <label className="flex flex-col gap-1">
+      <span className="text-zinc-900 text-xs font-bold font-['Montserrat'] leading-5">
         {label}{required && ' *'}
-      </label>
+      </span>
       {children}
-    </div>
+    </label>
   );
 }
 
@@ -37,6 +38,10 @@ const inputCls = "w-full h-12 px-4 py-3 bg-white rounded-[10px] outline outline-
 function parsePrice(value: string | null): number {
   const n = Number(String(value ?? '').replace(/[^0-9.-]/g, ''));
   return Number.isFinite(n) ? n : 0;
+}
+
+function hasUserInfoCookie() {
+  return document.cookie.split('; ').some((row) => row.startsWith('user_info='));
 }
 
 function getEmailFromUserInfoCookie() {
@@ -99,6 +104,9 @@ export default function CheckoutView() {
       }, 0);
     }
 
+    // Signed-out visitors have no profile; asking would only log a 401 error.
+    if (!hasUserInfoCookie()) return;
+
     fetch('/api/account/profile', { cache: 'no-store' })
       .then((res) => (res.ok ? res.json() : null))
       .then((profile) => {
@@ -138,7 +146,8 @@ export default function CheckoutView() {
       params.append('line_price', String(item.price));
     });
     Object.entries(form).forEach(([k, v]) => { if (v) params.set(k, v); });
-    router.push(`/checkout/shipping?${params.toString()}`);
+    saveCheckoutParams(params);
+    router.push('/checkout/shipping');
   }
 
   return (
@@ -217,7 +226,7 @@ export default function CheckoutView() {
 
           <div className="flex flex-col gap-4">
             {orderItems.length === 0 ? (
-              <p className="text-zinc-400 text-base md:text-lg font-['Montserrat']">No items in cart.</p>
+              <p className="text-zinc-500 text-base md:text-lg font-['Montserrat']">No items in cart.</p>
             ) : orderItems.map((item) => (
               <div key={item.id} className="flex items-start gap-3">
                 {/* Product image — desktop only */}
@@ -233,7 +242,7 @@ export default function CheckoutView() {
                   </div>
                 )}
                 <div className="flex-1 flex flex-col gap-1 min-w-0">
-                  <span className="text-neutral-700 text-base md:text-lg font-normal font-['Montserrat'] leading-5">{item.name} {item.quantity > 1 && <span className="text-zinc-400">×{item.quantity}</span>}</span>
+                  <span className="text-neutral-700 text-base md:text-lg font-normal font-['Montserrat'] leading-5">{item.name} {item.quantity > 1 && <span className="text-zinc-500">×{item.quantity}</span>}</span>
                   <span className="text-sky-700 text-sm font-medium font-['Montserrat']">{formatPrice(item.price * item.quantity)}</span>
                 </div>
               </div>

@@ -46,7 +46,7 @@ export default function Footer({ settings }: { settings?: SiteSettings }) {
     <footer className="w-full px-6 md:px-28 py-12 bg-[#082F53] flex flex-col justify-center items-center gap-12 overflow-hidden"> 
       <div className="w-full max-w-[1440px] flex flex-col lg:flex-row justify-between items-start gap-12"> 
         <div className="w-full lg:w-[420px] flex flex-col justify-start items-start gap-5"> 
-          <Link href="/"> 
+          <Link href="/" prefetch={false}> 
             <Image 
               src="https://central.prag.global/wp-content/uploads/2026/04/prag-inverter-stabilizer-white-logo.png" 
               alt="PRAG"

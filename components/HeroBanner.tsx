@@ -110,7 +110,8 @@ export default function HeroBanner({ slides: slidesProp, heroBg, slideTransition
             src={bgSrc}
             alt=""
             fill
-            priority
+            loading="eager"
+            fetchPriority="high"
             sizes="100vw"
             className="object-cover"
             style={{ objectPosition: 'center top', filter: 'brightness(0.55) contrast(1.05)' }}
@@ -146,7 +147,9 @@ export default function HeroBanner({ slides: slidesProp, heroBg, slideTransition
                     fill
                     sizes="100vw"
                     quality={80}
-                    priority={i === defaultSlideIndex}
+                    // Hidden on phones: lazy images inside display:none are never downloaded.
+                    loading="lazy"
+                    fetchPriority={i === defaultSlideIndex ? 'high' : 'auto'}
                     className="object-cover object-center"
                     style={{ filter: 'brightness(0.95) contrast(1.05)', backgroundColor: 'lightgray' }}
                   />
@@ -166,7 +169,7 @@ export default function HeroBanner({ slides: slidesProp, heroBg, slideTransition
           <div className="w-full flex flex-col md:flex-row justify-center md:justify-between items-center gap-6 md:gap-4 lg:gap-6">
             <div className="flex justify-center w-full md:hidden">
               <div className="relative w-60 h-72">
-              <Image key={`mobile-${current}`} src={slide.productImage} alt={slide.productAlt} fill sizes="240px" quality={75} className="object-contain" priority />
+              <Image key={`mobile-${current}`} src={slide.productImage} alt={slide.productAlt} fill sizes="240px" quality={75} className="object-contain" loading="eager" fetchPriority="high" />
               </div>
             </div>
 
@@ -190,7 +193,7 @@ export default function HeroBanner({ slides: slidesProp, heroBg, slideTransition
             <div className="hidden md:flex flex-1 justify-center lg:justify-end md:-ml-4 lg:-ml-6">
               {slide.showProductImage !== false && (
                 <div className="relative w-56 h-[300px] lg:w-[300px] lg:h-[360px]">
-                  <Image key={`desktop-${current}`} src={slide.productImage} alt={slide.productAlt} fill sizes="(max-width: 1024px) 224px, 300px" quality={75} className="object-contain" loading="eager" />
+                  <Image key={`desktop-${current}`} src={slide.productImage} alt={slide.productAlt} fill sizes="(max-width: 1024px) 224px, 300px" quality={75} className="object-contain" loading="lazy" />
                 </div>
               )}
             </div>

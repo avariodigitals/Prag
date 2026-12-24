@@ -7,7 +7,7 @@ import { getB2CPublicContent, findB2CPage, findVisibleSectionsByType } from '@/l
 
 export const metadata = {
   title: 'Knowledge Center',
-  alternates: { canonical: 'https://shop.prag.global/knowledge-center' },
+  alternates: { canonical: 'https://www.prag.global/knowledge-center' },
 };
 
 interface Props {

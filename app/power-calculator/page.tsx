@@ -3,7 +3,7 @@ import { getB2CPublicContent, findB2CPage, findVisibleSectionsByType } from '@/l
 
 export const metadata = {
   title: 'Power Calculator',
-  alternates: { canonical: 'https://shop.prag.global/power-calculator' },
+  alternates: { canonical: 'https://www.prag.global/power-calculator' },
 };
 
 export default async function PowerCalculatorPage() {

@@ -1,13 +1,11 @@
 import type { Metadata, Viewport } from 'next';
-import localFont from 'next/font/local';
-import Script from 'next/script';
 import { resolveSalesIqWidgetCode } from '@/lib/salesiq';
 import { CartProvider } from '@/lib/CartContext';
 import { WishlistProvider } from '@/lib/WishlistContext';
 import TrackingLoader from '@/components/TrackingLoader';
 import CookieConsentLoader from '@/components/CookieConsentLoader';
 import SiteShell from '@/components/SiteShell';
-import PromotionalPopup from '@/components/PromotionalPopup';
+import DeferredPopup from '@/components/DeferredPopup';
 import { getB2CPublicContent } from '@/lib/b2cContent';
 import './globals.css';
 
@@ -23,21 +21,6 @@ const organizationJsonLd = {
   url: 'https://www.prag.global/',
   logo: 'https://www.prag.global/images/prag-logo.png',
 };
-
-const onest = localFont({
-  src: './fonts/onest.woff2',
-  weight: '400 700',
-  style: 'normal',
-  variable: '--font-onest',
-  display: 'swap',
-});
-const spaceGrotesk = localFont({
-  src: './fonts/space-grotesk.woff2',
-  weight: '400 700',
-  style: 'normal',
-  variable: '--font-space-grotesk',
-  display: 'swap',
-});
 
 export const viewport: Viewport = {
   width: 'device-width',
@@ -90,14 +73,11 @@ export default async function RootLayout({ children, modal }: { children: React.
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        {/* Preconnect to key origins for faster resource loading */}
-        <link rel="preconnect" href="https://central.prag.global" />
-        <link rel="dns-prefetch" href="https://central.prag.global" />
-        <link rel="preconnect" href="https://www.googletagmanager.com" />
-        <link rel="dns-prefetch" href="https://www.googletagmanager.com" />
-        <link rel="preconnect" href="https://www.google-analytics.com" />
+        <link rel="preconnect" href="https://www.termsfeed.com" />
+        <link rel="preload" href="/fonts/onest-latin-v1.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+        <link rel="preload" href="/fonts/space-grotesk-latin-v1.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
       </head>
-      <body className={`${onest.variable} ${spaceGrotesk.variable} antialiased`} suppressHydrationWarning>
+      <body className="antialiased" suppressHydrationWarning>
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd) }}
@@ -109,16 +89,9 @@ export default async function RootLayout({ children, modal }: { children: React.
               {children}
             </SiteShell>
             {modal}
-            <PromotionalPopup settings={content?.popup} />
+            <DeferredPopup settings={content?.popup} />
           </WishlistProvider>
         </CartProvider>
-        <Script
-          id="zsiq-init"
-          strategy="beforeInteractive"
-          dangerouslySetInnerHTML={{
-            __html: 'window.$zoho=window.$zoho||{};window.$zoho.salesiq=window.$zoho.salesiq||{ready:function(){}};',
-          }}
-        />
         <TrackingLoader salesIqEnvironmentCode={salesIqEnvironmentCode} />
       </body>
     </html>

@@ -3,8 +3,8 @@ import CountUp from '@/components/CountUp';
 import { getB2CPublicContent, findB2CPage, findVisibleSectionsByType } from '@/lib/b2cContent';
 
 export const metadata = {
-  title: 'About Us – Prag',
-  alternates: { canonical: 'https://shop.prag.global/about' },
+  title: 'About Us',
+  alternates: { canonical: 'https://www.prag.global/about' },
 };
 
 const FALLBACK_STATS = [

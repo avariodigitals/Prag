@@ -54,7 +54,7 @@ function FlashSaleCard({ product }: { product: Product }) {
           </Link>
         ) : (
           <div className="w-40 h-40 flex items-center justify-center">
-            <span className="text-zinc-400 text-xs">No Image</span>
+            <span className="text-zinc-500 text-xs">No Image</span>
           </div>
         )}
 
@@ -84,7 +84,7 @@ function FlashSaleCard({ product }: { product: Product }) {
         <div className="flex flex-col items-center gap-1 mt-0">
           <div className="flex items-center justify-center gap-2">
             {product.regular_price && (
-              <span className="text-zinc-400 text-xs md:text-sm font-normal font-['Montserrat'] line-through">
+              <span className="text-zinc-500 text-xs md:text-sm font-normal font-['Montserrat'] line-through">
                 {formatPrice(product.regular_price)}
               </span>
             )}
@@ -102,10 +102,10 @@ function FlashSaleCard({ product }: { product: Product }) {
         <div className="flex items-center justify-center gap-3 mt-1.5 md:mt-2">
           <Link
             href={productUrl(product)}
-            aria-label={`View details for ${product.name}`}
+            aria-label={`Order now: ${product.name}`}
             aria-disabled={isOutOfStock}
             className={`min-w-[100px] md:min-w-[108px] px-3 md:px-4 py-2 rounded-full text-white text-xs md:text-sm font-medium font-['Montserrat'] text-center inline-flex justify-center items-center gap-2 transition-colors ${
-              isOutOfStock ? 'bg-zinc-400 cursor-not-allowed pointer-events-none' : 'bg-sky-700 hover:bg-sky-800'
+              isOutOfStock ? 'bg-zinc-500 cursor-not-allowed pointer-events-none' : 'bg-sky-700 hover:bg-sky-800'
             }`}
           >
             Order now

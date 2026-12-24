@@ -36,7 +36,7 @@ export default function CartView() {
   if (items.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center py-20 gap-6">
-        <p className="text-gray-400 text-xl font-['Montserrat']">Your cart is empty.</p>
+        <p className="text-gray-500 text-xl font-['Montserrat']">Your cart is empty.</p>
         <Link href="/products" className="px-8 py-4 bg-sky-700 rounded-3xl text-white text-base font-medium font-['Montserrat'] hover:bg-sky-800 transition-colors">
           Browse Products
         </Link>
@@ -115,7 +115,7 @@ export default function CartView() {
                 value={coupon}
                 onChange={(e) => setCoupon(e.target.value)}
                 placeholder="Enter Coupon Code"
-                className="flex-1 h-14 pl-5 pr-4 py-3 bg-gray-50 rounded-[30px] text-gray-400 text-sm font-normal font-['Montserrat'] outline-none"
+                className="flex-1 h-14 pl-5 pr-4 py-3 bg-gray-50 rounded-[30px] text-gray-500 text-sm font-normal font-['Montserrat'] outline-none"
               />
               <button
                 onClick={applyCoupon}

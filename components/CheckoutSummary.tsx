@@ -15,13 +15,15 @@ interface Props {
   itemsOverride?: Array<{ id: number; name: string; quantity: number; price: number }>;
   totalOverride?: number;
   hideMobileButton?: boolean;
+  couponCode?: string;
+  discount?: number;
 }
 
-export default function CheckoutSummary({ ctaLabel, onCta, shippingCost, shippingMethodTitle, ctaDisabled, itemsOverride, totalOverride, hideMobileButton }: Props) {
+export default function CheckoutSummary({ ctaLabel, onCta, shippingCost, shippingMethodTitle, ctaDisabled, itemsOverride, totalOverride, hideMobileButton, couponCode, discount = 0 }: Props) {
   const { items, total } = useCart();
   const summaryItems = itemsOverride && itemsOverride.length > 0 ? itemsOverride : items;
   const subTotal = totalOverride !== undefined ? totalOverride : total;
-  const grandTotal = subTotal + (shippingCost ?? 0);
+  const grandTotal = Math.max(0, subTotal - discount) + (shippingCost ?? 0);
 
   return (
     <div className="w-full shrink-0 px-4 md:px-6 py-6 md:py-8 bg-white rounded-[10px] outline outline-1 outline-gray-200 flex flex-col gap-5">
@@ -47,6 +49,12 @@ export default function CheckoutSummary({ ctaLabel, onCta, shippingCost, shippin
           <span className="text-slate-600 text-base font-medium font-['Montserrat']">Sub Total</span>
           <span className="text-slate-600 text-base font-['Montserrat']">{fmt(subTotal)}</span>
         </div>
+        {discount > 0 && (
+          <div className="flex justify-between gap-2">
+            <span className="text-slate-600 text-base font-medium font-['Montserrat'] break-all">Discount{couponCode ? ` (${couponCode.toUpperCase()})` : ''}</span>
+            <span className="text-emerald-700 text-base font-['Montserrat'] shrink-0">-{fmt(discount)}</span>
+          </div>
+        )}
         {shippingMethodTitle && (
           <div className="flex justify-between gap-2">
             <span className="text-slate-600 text-base font-medium font-['Montserrat']">Shipping</span>

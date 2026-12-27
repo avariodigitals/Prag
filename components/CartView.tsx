@@ -3,9 +3,10 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { Minus, Plus, Trash2 } from 'lucide-react';
-import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useCart } from '@/lib/CartContext';
+import { cartSignature, useStoredCoupon } from '@/lib/couponStore';
+import CouponBox from './CouponBox';
 import WhatsAppOrderButton from './WhatsAppOrderButton';
 
 function formatPrice(n: number) {
@@ -15,24 +16,11 @@ function formatPrice(n: number) {
 export default function CartView() {
   const router = useRouter();
   const { items, remove, update, total } = useCart();
-  const [coupon, setCoupon] = useState('');
-  const [discount, setDiscount] = useState(0);
+  const coupon = useStoredCoupon();
+  const discount = coupon && coupon.cart === cartSignature(items) ? coupon.discount : 0;
 
   const vat = 0; // VAT applied at checkout on shop
-  const grandTotal = total - discount + vat;
-
-  function applyCoupon() {
-    // Coupon validation happens in the checkout flow.
-    // This is a UI placeholder
-    setDiscount(0);
-  }
-
-  function proceedToCheckout() {
-    const params = new URLSearchParams();
-    items.forEach((item) => params.append('items', `${item.slug}:${item.quantity}`));
-    if (coupon) params.set('coupon', coupon);
-    router.push(`/checkout?${params.toString()}`);
-  }
+  const grandTotal = Math.max(0, total - discount) + vat;
 
   if (items.length === 0) {
     return (
@@ -107,27 +95,7 @@ export default function CartView() {
         <h2 className="text-gray-900 text-2xl font-bold font-['Montserrat'] leading-7">Summary</h2>
 
         <div className="flex flex-col gap-6">
-          {/* Coupon */}
-          <div className="flex flex-col gap-3">
-            <span className="text-gray-900 text-base font-bold font-['Montserrat'] leading-6">Apply Discount</span>
-            <div className="flex items-start gap-4">
-              <input
-                type="text"
-                value={coupon}
-                onChange={(e) => setCoupon(e.target.value)}
-                placeholder="Enter Coupon Code"
-                className="flex-1 h-14 pl-5 pr-4 py-3 bg-gray-50 rounded-[30px] text-gray-500 text-sm font-normal font-['Montserrat'] outline-none"
-              />
-              <button
-                onClick={applyCoupon}
-                className="w-28 p-4 bg-sky-700 rounded-3xl text-white text-base font-medium font-['Montserrat'] hover:bg-sky-800 transition-colors"
-              >
-                Apply
-              </button>
-            </div>
-          </div>
-
-          <div className="w-full h-px bg-gray-200" />
+          <CouponBox items={items} />
 
           {/* Totals */}
           <div className="flex flex-col gap-4">
@@ -142,7 +110,7 @@ export default function CartView() {
             {discount > 0 && (
               <div className="flex justify-between">
                 <span className="text-slate-600 text-base md:text-lg font-medium font-['Montserrat'] leading-5">Discount</span>
-                <span className="text-green-600 text-base md:text-lg font-normal font-['Montserrat'] leading-5">-{formatPrice(discount)}</span>
+                <span className="text-emerald-700 text-base md:text-lg font-normal font-['Montserrat'] leading-5">-{formatPrice(discount)}</span>
               </div>
             )}
           </div>
@@ -158,12 +126,12 @@ export default function CartView() {
         {/* Actions */}
         <div className="flex flex-col gap-6">
           <button
-            onClick={proceedToCheckout}
+            onClick={() => router.push('/checkout')}
             className="w-full p-4 bg-sky-700 rounded-3xl text-white text-base font-medium font-['Montserrat'] hover:bg-sky-800 transition-colors"
           >
             Proceed to check out
           </button>
-          <WhatsAppOrderButton items={items} />
+          <WhatsAppOrderButton items={items} coupon={discount > 0 && coupon ? coupon : undefined} />
           <Link
             href="/products"
             className="w-full p-4 rounded-3xl outline outline-1 outline-sky-700 text-center text-sky-700 text-base font-medium font-['Montserrat'] hover:bg-sky-50 transition-colors"

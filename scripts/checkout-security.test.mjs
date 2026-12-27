@@ -54,7 +54,7 @@ test('delivery price comes from the server, whatever the browser sends', async (
   };
   const shipping = loadTs('../lib/shippingPrice.ts', { globals: { fetch } });
   const { POST } = loadTs('../app/api/checkout/order/route.ts', {
-    mocks: { 'next/server': { NextResponse }, '@/lib/orderAccess': access, '@/lib/shippingPrice': shipping }, globals: { fetch },
+    mocks: { 'next/server': { NextResponse }, '@/lib/orderAccess': access, '@/lib/couponQuote': { normalizeCoupon: () => '' }, '@/lib/shippingPrice': shipping }, globals: { fetch },
   });
   const order = { payment_method: 'paystack', shipping_method: 'city_based', shipping_cost: 1, line_items: [{ product_id: 5, quantity: 1 }], billing: { state: 'Lagos', city: ' ikeja ' } };
   const response = await POST(request(order));

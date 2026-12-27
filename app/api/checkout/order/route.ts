@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { ORDER_COOKIE, orderCookieValue } from '@/lib/orderAccess';
+import { normalizeCoupon, quoteCoupon } from '@/lib/couponQuote';
 import { fetchShippingCities, findShippingCity } from '@/lib/shippingPrice';
 
 interface CheckoutOrderRequest {
@@ -8,6 +9,7 @@ interface CheckoutOrderRequest {
   shipping_method?: string;
   shipping_method_title?: string;
   shipping_note?: string;
+  coupon?: string;
   line_items?: Array<{ product_id: number; quantity: number }>;
   billing?: {
     email?: string;
@@ -84,6 +86,16 @@ export async function POST(req: NextRequest) {
       shippingCost = String(match.price);
     }
 
+    // Checked again here: the coupon may have expired, or the cart changed, since it was applied.
+    const coupon = normalizeCoupon(body.coupon);
+    if (coupon) {
+      const quote = await quoteCoupon(coupon, lineItems);
+      if (!quote.ok) return NextResponse.json({ error: `Coupon problem: ${quote.error} You can change or remove it in your cart.` }, { status: quote.status });
+      if (quote.discount >= quote.subtotal && Number(shippingCost) <= 0) {
+        return NextResponse.json({ error: 'This coupon covers the full price, so there is nothing to pay online. Please contact us on WhatsApp to complete your order.' }, { status: 409 });
+      }
+    }
+
     const payload = {
       payment_method: body.payment_method,
       payment_method_title: body.payment_method_title ?? body.payment_method,
@@ -112,6 +124,7 @@ export async function POST(req: NextRequest) {
         country: 'NG',
       },
       line_items: lineItems,
+      ...(coupon ? { coupon_lines: [{ code: coupon }] } : {}),
       shipping_lines: shippingMethodRaw
         ? [{
             method_id: shippingMethodId || shippingMethodRaw,
@@ -132,6 +145,10 @@ export async function POST(req: NextRequest) {
 
     if (!res.ok) {
       const errorText = await res.text();
+      // WooCommerce also checks rules that need the customer, such as one use per email address.
+      if (coupon && res.status === 400 && /coupon/i.test(errorText)) {
+        return NextResponse.json({ error: 'This coupon cannot be used for this order. Please remove it in your cart and try again.' }, { status: 409 });
+      }
       return NextResponse.json({ error: `Woo order create failed: ${errorText}` }, { status: res.status });
     }
 

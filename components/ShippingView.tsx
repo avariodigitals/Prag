@@ -170,6 +170,8 @@ export default function ShippingView() {
             totalOverride={summaryTotal}
             shippingMethodTitle={selectedMethod?.title}
             shippingCost={selectedShippingCost}
+            couponCode={searchParams.get('coupon') ?? undefined}
+            discount={Number(searchParams.get('coupon_discount')) || 0}
           />
         </div>
       </div>

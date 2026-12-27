@@ -6,6 +6,7 @@ import Image from 'next/image';
 import { useCart } from '@/lib/CartContext';
 import CheckoutStepper from './CheckoutStepper';
 import { saveCheckoutParams } from '@/lib/checkoutSession';
+import { cartSignature, useStoredCoupon } from '@/lib/couponStore';
 import { emitMarketingEvent } from '@/lib/marketingTracking';
 
 const WHATSAPP_NUMBER = '2348032170129';
@@ -81,6 +82,8 @@ export default function CheckoutView() {
 
   const orderItems = buyNowItem ? [buyNowItem] : items;
   const orderTotal = buyNowItem ? buyNowItem.price * (buyNowItem.quantity) : total;
+  const storedCoupon = useStoredCoupon();
+  const coupon = storedCoupon && storedCoupon.cart === cartSignature(orderItems) ? storedCoupon : null;
 
   useEffect(() => {
     if (beginCheckoutSent.current || orderItems.length === 0 || orderTotal <= 0 || orderItems.some((item) => item.id <= 0 || item.quantity <= 0)) return;
@@ -145,6 +148,10 @@ export default function CheckoutView() {
       params.append('line_name', item.name);
       params.append('line_price', String(item.price));
     });
+    if (coupon) {
+      params.set('coupon', coupon.code);
+      params.set('coupon_discount', String(coupon.discount));
+    }
     Object.entries(form).forEach(([k, v]) => { if (v) params.set(k, v); });
     saveCheckoutParams(params);
     router.push('/checkout/shipping');
@@ -269,6 +276,12 @@ export default function CheckoutView() {
               <span className="text-slate-600 text-base md:text-lg font-medium font-['Montserrat']">Sub Total</span>
               <span className="text-slate-600 text-base md:text-lg font-['Montserrat']">{formatPrice(orderTotal)}</span>
             </div>
+            {coupon && (
+              <div className="flex justify-between gap-2">
+                <span className="text-slate-600 text-base md:text-lg font-medium font-['Montserrat'] break-all">Discount ({coupon.code.toUpperCase()})</span>
+                <span className="text-emerald-700 text-base md:text-lg font-['Montserrat'] shrink-0">-{formatPrice(coupon.discount)}</span>
+              </div>
+            )}
             <div className="flex justify-between">
               <span className="text-slate-600 text-base md:text-lg font-medium font-['Montserrat']">VAT (7.5%)</span>
               <span className="text-slate-600 text-base md:text-lg font-['Montserrat']">₦0</span>
@@ -279,7 +292,7 @@ export default function CheckoutView() {
 
           <div className="flex justify-between items-center">
             <span className="text-slate-600 text-base md:text-lg font-medium font-['Montserrat']">Total</span>
-            <span className="text-slate-800 text-base font-bold font-['Montserrat']">{formatPrice(orderTotal)}</span>
+            <span className="text-slate-800 text-base font-bold font-['Montserrat']">{formatPrice(Math.max(0, orderTotal - (coupon?.discount ?? 0)))}</span>
           </div>
 
           {/* Mobile submit button */}

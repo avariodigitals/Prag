@@ -3,13 +3,14 @@ import { whatsappOrderUrl, type WhatsAppOrderItem } from '@/lib/whatsappOrder';
 interface Props {
   items: WhatsAppOrderItem[];
   delivery?: { title?: string; cost?: number };
+  coupon?: { code: string; discount: number };
 }
 
-export default function WhatsAppOrderButton({ items, delivery }: Props) {
+export default function WhatsAppOrderButton({ items, delivery, coupon }: Props) {
   if (items.length === 0) return null;
   return (
     <a
-      href={whatsappOrderUrl(items, delivery)}
+      href={whatsappOrderUrl(items, delivery, coupon)}
       target="_blank"
       rel="noopener noreferrer"
       className="w-full p-4 bg-emerald-700 rounded-3xl flex justify-center items-center gap-2 text-white text-base font-medium font-['Montserrat'] hover:bg-emerald-800 transition-colors"

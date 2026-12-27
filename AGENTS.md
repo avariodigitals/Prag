@@ -83,6 +83,9 @@ WordPress / Prag-Admin.
   checkout says so; it must never show "Order received" for an unpaid card order.
 - `WhatsAppOrderButton` is in the cart, and replaces Proceed on the payment step only while no
   online payment is usable. Its link is recorded by analytics: never add customer details to it.
+- Coupons: WooCommerce decides validity and discount (`lib/couponQuote.ts`, Store API, throwaway
+  cart); the order route re-checks and sends `coupon_lines`. Never trust a browser discount. The
+  box is hidden while WooCommerce's "Enable the use of coupon codes" setting is off.
 
 ## SEO: shop vs main site
 - Products, categories, articles, warranty, policy and support pages duplicated on

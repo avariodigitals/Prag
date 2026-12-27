@@ -152,6 +152,7 @@ export default function PaymentView() {
     if (!selected || lineItems.length === 0 || cardUnavailable) return;
     setSubmitting(true);
     setError('');
+    let paymentWindowOpen = false;
     try {
       // Create the WooCommerce order first (as pending)
       const payload = {
@@ -161,6 +162,7 @@ export default function PaymentView() {
         shipping_method_title: searchParams.get('shipping_method_title') ?? '',
         shipping_note: searchParams.get('shipping_note') ?? '',
         line_items: lineItems,
+        coupon: searchParams.get('coupon') ?? '',
         billing: {
           email: searchParams.get('email') ?? '',
           firstName: searchParams.get('firstName') ?? '',
@@ -222,7 +224,18 @@ export default function PaymentView() {
 
         // Amount from the actual WC order total (in kobo)
         const orderTotalNaira = parseFloat((data.orderTotal ?? '0').replace(/[^0-9.]/g, ''));
-        const amountKobo = Math.round((Number.isFinite(orderTotalNaira) && orderTotalNaira > 0 ? orderTotalNaira : summaryTotal) * 100);
+        const amountKobo = Math.round(orderTotalNaira * 100);
+        if (!Number.isFinite(amountKobo) || amountKobo <= 0) {
+          setError('We could not confirm the amount to pay. Please contact us on WhatsApp.');
+          return;
+        }
+
+        // With a coupon, never charge a different amount from the one shown on this page.
+        const shownTotal = Math.max(0, summaryTotal - (Number(searchParams.get('coupon_discount')) || 0)) + shippingCost;
+        if (searchParams.get('coupon') && Math.abs(orderTotalNaira - shownTotal) > 1) {
+          setError('Your order total has changed. Please go back to your cart, apply the coupon again and retry.');
+          return;
+        }
 
         const ref = `PRAG-${orderId}-${Date.now()}`;
         let paymentCompleted = false;
@@ -272,7 +285,7 @@ export default function PaymentView() {
         });
 
         handler.openIframe();
-        // Don't setSubmitting(false) here — wait for onSuccess/onCancel
+        paymentWindowOpen = true;
         return;
       }
 
@@ -283,8 +296,8 @@ export default function PaymentView() {
       const message = err instanceof Error ? err.message : 'Could not create order. Please try again.';
       setError(message || 'Could not create order. Please try again.');
     } finally {
-      // Only reset if we didn't open Paystack popup (which manages its own flow)
-      if (!isPaystackGateway(selected)) {
+      // An open Paystack window manages the button itself; any earlier error must allow a retry.
+      if (!paymentWindowOpen) {
         setSubmitting(false);
       }
     }
@@ -306,6 +319,8 @@ export default function PaymentView() {
             itemsOverride={summaryItems}
             totalOverride={summaryTotal}
             hideMobileButton={true}
+            couponCode={searchParams.get('coupon') ?? undefined}
+            discount={Number(searchParams.get('coupon_discount')) || 0}
           />
         </div>
 
@@ -350,6 +365,7 @@ export default function PaymentView() {
             <WhatsAppOrderButton
               items={summaryItems}
               delivery={{ title: searchParams.get('shipping_method_title') ?? undefined, cost: shippingCost }}
+              coupon={searchParams.get('coupon') ? { code: searchParams.get('coupon') ?? '', discount: Number(searchParams.get('coupon_discount')) || 0 } : undefined}
             />
           ) : (
             <button

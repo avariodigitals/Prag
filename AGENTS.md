@@ -81,6 +81,8 @@ WordPress / Prag-Admin.
 - Card payment needs `PAYSTACK_SECRET_KEY` in the environment and a public key of
   the same mode (Prag-Admin, else WooCommerce's Paystack settings). Without both,
   checkout says so; it must never show "Order received" for an unpaid card order.
+- `WhatsAppOrderButton` is in the cart, and replaces Proceed on the payment step only while no
+  online payment is usable. Its link is recorded by analytics: never add customer details to it.
 
 ## SEO: shop vs main site
 - Products, categories, articles, warranty, policy and support pages duplicated on

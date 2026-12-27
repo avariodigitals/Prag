@@ -7,6 +7,7 @@ import { useCheckoutQuery } from '@/lib/checkoutSession';
 import { useCart } from '@/lib/CartContext';
 import CheckoutStepper from './CheckoutStepper';
 import CheckoutSummary from './CheckoutSummary';
+import WhatsAppOrderButton from './WhatsAppOrderButton';
 
 interface PaymentMethod {
   id: string;
@@ -145,6 +146,7 @@ export default function PaymentView() {
 
   // Without a key no payment window can open. Never fall through to "order received".
   const cardUnavailable = isPaystackGateway(selected) && !paystackPublicKey;
+  const orderOnWhatsApp = !loadingMethods && (cardUnavailable || methods.length === 0);
 
   async function proceed() {
     if (!selected || lineItems.length === 0 || cardUnavailable) return;
@@ -312,9 +314,6 @@ export default function PaymentView() {
 
           <div className="flex flex-col gap-1">
             {loadingMethods && <p className="text-base text-zinc-500 font-['Montserrat']">Loading payment methods...</p>}
-            {!loadingMethods && methods.length === 0 && (
-              <p className="text-base text-rose-600 font-['Montserrat']">No payment methods available.</p>
-            )}
             {methods.map((method, idx) => {
               const active = selected === method.id;
               const isLast = idx === methods.length - 1;
@@ -339,22 +338,28 @@ export default function PaymentView() {
             })}
           </div>
 
-          {!loadingMethods && cardUnavailable && (
-            <p role="alert" className="text-base text-rose-600 font-['Montserrat']">
-              Card payment is temporarily unavailable. Please{' '}
-              <a href="https://wa.me/2348032170129?text=Hello%20PRAG%2C%20I%20would%20like%20to%20pay%20for%20my%20online%20order." target="_blank" rel="noopener noreferrer" className="underline">contact us on WhatsApp</a>{' '}
-              to complete your order.
+          {orderOnWhatsApp && (
+            <p role="status" className="text-base text-zinc-700 font-['Montserrat']">
+              {cardUnavailable ? 'Card' : 'Online'} payment is temporarily unavailable. Send us this order on WhatsApp and our team will
+              confirm availability, delivery and how to pay.
             </p>
           )}
           {error && <p role="alert" className="text-base text-rose-600 font-['Montserrat']">{error}</p>}
 
-          <button
-            onClick={proceed}
-            disabled={loadingMethods || cardUnavailable || submitting || !selected || lineItems.length === 0}
-            className="w-full p-4 bg-sky-700 rounded-3xl text-white text-base font-medium font-['Montserrat'] hover:bg-sky-800 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
-          >
-            {submitting ? 'Processing...' : 'Proceed'}
-          </button>
+          {orderOnWhatsApp ? (
+            <WhatsAppOrderButton
+              items={summaryItems}
+              delivery={{ title: searchParams.get('shipping_method_title') ?? undefined, cost: shippingCost }}
+            />
+          ) : (
+            <button
+              onClick={proceed}
+              disabled={loadingMethods || cardUnavailable || submitting || !selected || lineItems.length === 0}
+              className="w-full p-4 bg-sky-700 rounded-3xl text-white text-base font-medium font-['Montserrat'] hover:bg-sky-800 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+            >
+              {submitting ? 'Processing...' : 'Proceed'}
+            </button>
+          )}
         </div>
       </div>
     </div>

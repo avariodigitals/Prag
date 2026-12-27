@@ -344,7 +344,7 @@ export default function ProductDetailView({ product, relatedProducts, reviews, t
 
           {/* CTAs */}
           <div className="flex gap-4">
-            <a href={`https://wa.me/2348032170129?text=${encodeURIComponent(`Hi, I'm interested in the ${product.name}. ${pageUrl}`)}`}
+            <a href={`https://wa.me/2348032170129?text=${encodeURIComponent(`Hi, I'm interested in ${qty > 1 ? `${qty} x ` : 'the '}${product.name}. ${pageUrl}`)}`}
               target="_blank"
               rel="noopener noreferrer"
               className="flex-1 h-11 px-4 bg-emerald-700 rounded-3xl flex justify-center items-center gap-2 hover:bg-emerald-800 transition-colors">

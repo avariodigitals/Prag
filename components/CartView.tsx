@@ -6,6 +6,7 @@ import { Minus, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useCart } from '@/lib/CartContext';
+import WhatsAppOrderButton from './WhatsAppOrderButton';
 
 function formatPrice(n: number) {
   return `₦${n.toLocaleString('en-NG', { minimumFractionDigits: 0 })}`;
@@ -162,6 +163,7 @@ export default function CartView() {
           >
             Proceed to check out
           </button>
+          <WhatsAppOrderButton items={items} />
           <Link
             href="/products"
             className="w-full p-4 rounded-3xl outline outline-1 outline-sky-700 text-center text-sky-700 text-base font-medium font-['Montserrat'] hover:bg-sky-50 transition-colors"

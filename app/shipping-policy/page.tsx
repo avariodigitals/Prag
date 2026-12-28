@@ -116,16 +116,7 @@ export default async function ShippingPolicyPage() {
         },
         {
           heading: 'Shipping Costs',
-          body: (
-            <div className="flex flex-col gap-6">
-              <p>{STATIC_SECTIONS[1].body}</p>
-              <div className="p-6 bg-sky-700/10 rounded-xl">
-                <p className="text-sky-700 text-lg font-medium font-['Montserrat'] leading-7">
-                  Free Shipping on orders above ₦500,000 within Lagos
-                </p>
-              </div>
-            </div>
-          ),
+          body: STATIC_SECTIONS[1].body,
         },
         {
           heading: 'Order Tracking',

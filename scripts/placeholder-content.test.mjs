@@ -14,5 +14,5 @@ test('no invented reviews or installations can appear when settings fail to load
 });
 
 test('built-in copy does not promise free shipping', () => {
-  assert.doesNotMatch(fallback + read('../components/CheckoutFaq.tsx'), /shipping is free/i);
+  assert.doesNotMatch(fallback + read('../components/CheckoutFaq.tsx') + read('../app/shipping-policy/page.tsx'), /shipping is free|free shipping on orders/i);
 });

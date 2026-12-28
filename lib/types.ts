@@ -37,6 +37,8 @@ export interface Product {
   on_sale: boolean;
   status: string;
   stock_status: 'instock' | 'outofstock' | 'onbackorder';
+  /** Set by getProductBySlug only, so listings never carry it. */
+  model_no?: string;
   sku?: string;
   short_description: string;
   images: ProductImage[];

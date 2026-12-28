@@ -72,6 +72,15 @@ async function wcFetch<T>(path: string, fallback: T): Promise<T> {
 const PRODUCT_LIST_FIELDS = 'id,name,slug,sku,price,regular_price,sale_price,on_sale,featured,stock_status,date_created,short_description,images,categories,tags,attributes';
 const CATEGORY_FIELDS = 'id,name,slug,description,count,parent';
 
+/** Saved by Prag-Admin. Only this value is kept: the rest of meta_data is theme settings. */
+const MODEL_NO_META_KEY = 'prag_model_no';
+
+function withModelNo({ meta_data, ...product }: Product & { meta_data?: { key: string; value: unknown }[] }): Product {
+  const value = meta_data?.find((meta) => meta.key === MODEL_NO_META_KEY)?.value;
+  const modelNo = typeof value === 'string' || typeof value === 'number' ? String(value).trim() : '';
+  return modelNo ? { ...product, model_no: modelNo } : product;
+}
+
 /** WooCommerce returns names HTML-encoded; React would show "&amp;" to visitors. */
 function decodeProductText(product: Product): Product {
   return {
@@ -310,7 +319,7 @@ export const getCategories = unstable_cache(
 export const getProductBySlug = unstable_cache(
   async (slug: string): Promise<Product | null> => {
     const res = await fetchWithRetry(
-      `${baseUrl()}/products?slug=${slug}&status=publish&_fields=id,name,slug,sku,price,regular_price,sale_price,on_sale,status,stock_status,short_description,description,images,categories,tags,featured,date_created,attributes,dimensions,weight&${authParams()}`,
+      `${baseUrl()}/products?slug=${slug}&status=publish&_fields=id,name,slug,sku,price,regular_price,sale_price,on_sale,status,stock_status,short_description,description,images,categories,tags,featured,date_created,attributes,dimensions,weight,meta_data&${authParams()}`,
       { next: { revalidate: 600, tags: ['product-by-slug', 'wc-products'] } },
       FETCH_TIMEOUT_MS,
       2
@@ -318,7 +327,7 @@ export const getProductBySlug = unstable_cache(
     if (!res || !res.ok) throw new Error(`Failed to fetch product "${slug}"`);
     const text = await res.text();
     if (!text.startsWith('[')) return null;
-    const products = (JSON.parse(text) as Product[]).map(decodeProductText);
+    const products = (JSON.parse(text) as Product[]).map(withModelNo).map(decodeProductText);
     return products[0] ?? null;
   },
   ['product-by-slug'],

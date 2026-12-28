@@ -314,8 +314,11 @@ export default function ProductDetailView({ product, relatedProducts, reviews, t
         <div className="flex-1 min-w-0 flex flex-col gap-5 md:gap-6 max-w-[620px]">
           <div className="flex flex-col gap-3 md:gap-4">
             <h1 className="text-black text-[28px] md:text-[40px] font-bold font-['Montserrat'] leading-tight">{product.name}</h1>
-            {product.sku && (
-              <span className="text-zinc-500 text-sm font-medium font-['Montserrat']">SKU: {product.sku}</span>
+            {(product.model_no || product.sku) && (
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-zinc-500 text-sm font-medium font-['Montserrat']">
+                {product.model_no && <span>Model No: {product.model_no}</span>}
+                {product.sku && <span>SKU: {product.sku}</span>}
+              </div>
             )}
             <div className="flex items-center gap-2">
               {product.on_sale && product.regular_price && (
